@@ -42,7 +42,7 @@ jobs:
   simulator:
     concurrency: { group: 'simulator-${{ github.ref }}', cancel-in-progress: true }
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Use Xcode 26
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
@@ -59,20 +59,22 @@ jobs:
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E '^/.*error:|BUILD|error:' || { tail -60 build.log; exit 1; }
       - name: Open the app in the simulator
         working-directory: ios/App
-        timeout-minutes: 18
+        timeout-minutes: 25
         run: |
           mkdir -p shots; set -x
           # Hosted simulators sometimes hang, so every command has a limit in seconds.
           limit() { date +%T; perl -e 'alarm shift; exec @ARGV or die' "$@"; }
           APP=build/Build/Products/Debug-iphonesimulator/App.app
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
-          limit 60 xcrun simctl boot "$ID"; limit 600 xcrun simctl bootstatus "$ID" -b
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and ' SE' not in x['name']][-1])")
+          limit 60 xcrun simctl boot "$ID"; limit 600 xcrun simctl bootstatus "$ID" -b > /dev/null
+          # The first screenshot after starting up can take minutes, so take one before it matters.
+          sleep 30; limit 240 xcrun simctl io "$ID" screenshot shots/0-ready.png || true
           run() {
             limit 120 xcrun simctl install "$ID" "$APP"
             limit 120 xcrun simctl launch --terminate-running-process --stdout="$PWD/shots/$1.log" --stderr="$PWD/shots/$1.err.log" "$ID" com.pizzatechies.blockaroni
-            for i in 1 2 3; do limit 30 xcrun simctl io "$ID" screenshot "shots/$1-opening-$i.png"; done
+            for i in 1 2 3 4 5; do limit 60 xcrun simctl io "$ID" screenshot "shots/$1-opening-$i.png" || true; done
             sleep 18
-            limit 60 xcrun simctl io "$ID" screenshot "shots/$1.png"
+            limit 180 xcrun simctl io "$ID" screenshot "shots/$1.png"
             limit 60 xcrun simctl spawn "$ID" launchctl list | grep com.pizzatechies.blockaroni
           }
           run 1-home
