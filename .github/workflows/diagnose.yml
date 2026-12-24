@@ -1,0 +1,72 @@
+name: Diagnose iPhone launch
+# Temporary: finds out why the splash can stay on the logo in the simulator. Changes only its own copy of the app.
+on: { push: { paths: ['.github/workflows/diagnose.yml'] } }
+permissions: { contents: read }
+jobs:
+  launch:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci && npx cap sync ios
+      - name: Build with extra logging
+        working-directory: ios/App
+        run: |
+          python3 - <<'PY'
+          def edit(path, pairs):
+              s = open(path).read()
+              for a, b in pairs:
+                  assert s.count(a) == 1, (path, a)
+                  s = s.replace(a, b)
+              open(path, 'w').write(s)
+          edit('App/GameViewController.swift', [
+              ("        super.viewDidLoad()\n", "        super.viewDidLoad()\n        print(\"DIAG\", Date().timeIntervalSince1970, \"native viewDidLoad\")\n        for n in [UIApplication.didBecomeActiveNotification, UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification] { NotificationCenter.default.addObserver(forName: n, object: nil, queue: .main) { print(\"DIAG\", Date().timeIntervalSince1970, \"native\", $0.name.rawValue) } }\n"),
+              ("    func uncover() {\n", "    func uncover() {\n        print(\"DIAG\", Date().timeIntervalSince1970, \"native uncover, still covered:\", cover.superview != nil)\n"),
+          ])
+          PY
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E '^/.*error:|BUILD|error:' || { tail -60 build.log; exit 1; }
+      - name: Launch many times
+        working-directory: ios/App
+        timeout-minutes: 25
+        run: |
+          mkdir -p shots; set -x
+          limit() { date +%T; perl -e 'alarm shift; exec @ARGV or die' "$@"; }
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and ' SE' not in x['name']][-1])")
+          limit 60 xcrun simctl boot "$ID"; limit 600 xcrun simctl bootstatus "$ID" -b > /dev/null
+          sleep 30; limit 240 xcrun simctl io "$ID" screenshot shots/0-ready.png || true
+          python3 - "$APP/public/index.html" <<'PY'
+          import sys
+          p = sys.argv[1]; s = open(p).read(); assert s.count('<head>') == 1
+          open(p, 'w').write(s.replace('<head>', '''<head><script>
+          (() => { let frames = 0; const f = () => { frames++; requestAnimationFrame(f); }; requestAnimationFrame(f);
+            const say = (...a) => console.log('DIAG ' + Date.now() / 1000 + ' page ' + a.join(' '));
+            addEventListener('error', e => say('ERROR', e.message || (e.target && e.target.src)), true);
+            addEventListener('unhandledrejection', e => say('REJECTED', e.reason));
+            document.addEventListener('visibilitychange', () => say('visibility', document.visibilityState));
+            const state = () => { const s = document.getElementById('splash'), l = s && s.querySelector('.maker');
+              say('frames', frames, document.visibilityState, 'ready', document.readyState, 'splash', s ? '[' + s.className + ']' : 'gone', 'logo', l ? l.complete + ' ' + l.naturalWidth : '-', 'key', (window.AD_CONFIG || {ios: {}}).ios.appKey, 'skin', document.documentElement.dataset.skin); };
+            say('head runs'); state(); setInterval(state, 500); })();
+          </script>'''))
+          PY
+          cp "$APP/public/ads-config.js" plain.js
+          sed "s/appKey: ''/appKey: 'dummy123'/; s/banner: ''/banner: 'b1'/; s/interstitial: ''/interstitial: 'i1'/; s/rewarded: ''/rewarded: 'r1'/" plain.js > keyed.js
+          for n in 1-plain 2-keyed 3-plain 4-keyed 5-plain 6-keyed 7-plain 8-keyed; do
+            cp "${n#*-}.js" "$APP/public/ads-config.js"
+            limit 120 xcrun simctl install "$ID" "$APP"
+            python3 -c "import time;print('DIAG',time.time(),'launch asked')" > "shots/$n.log"
+            limit 60 xcrun simctl launch --console-pty --terminate-running-process "$ID" com.pizzatechies.blockaroni >> "shots/$n.log" 2>&1 &
+            for i in 1 2 3 4 5 6; do
+              python3 -c "import time;print('DIAG',time.time(),'photo $i asked')" >> "shots/$n.log"
+              limit 60 xcrun simctl io "$ID" screenshot "shots/$n-$i.png" || true
+              python3 -c "import time;print('DIAG',time.time(),'photo $i done')" >> "shots/$n.log"; sleep 2
+            done
+          done
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: diagnosis, path: ios/App/shots }
