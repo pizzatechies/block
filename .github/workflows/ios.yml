@@ -10,14 +10,12 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  iphone:
+  # Each job replaces only its own older runs, so a stuck simulator never holds up the .ipa.
+  ipa:
+    concurrency: { group: 'ipa-${{ github.ref }}', cancel-in-progress: true }
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -38,6 +36,18 @@ jobs:
           name: blockaroni-unsigned-ipa
           path: ios/App/output/blockaroni-unsigned.ipa
           if-no-files-found: error
+
+  simulator:
+    needs: ipa
+    concurrency: { group: 'simulator-${{ github.ref }}', cancel-in-progress: true }
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx cap sync ios
       - name: Build for the simulator
         working-directory: ios/App
         run: |
