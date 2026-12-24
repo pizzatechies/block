@@ -84,10 +84,12 @@ function drawAll() {
   $('score').textContent = state.score.toLocaleString();
   $('best').textContent = best.toLocaleString();
   $('over').hidden = !state.over;
+  drawRevive();
   $('final').textContent = state.score && state.score >= best
     ? `${state.score.toLocaleString()} points. That’s your best!`
     : `None of your shapes fit. You scored ${state.score.toLocaleString()}.`;
 }
+const drawRevive = () => { $('revive').hidden = state.revived || !Ads.canReward(); };
 function lookAt(x, y) {
   const b = board.getBoundingClientRect(), u = b.width / SIZE;
   cells.forEach((el, i) => {
@@ -225,7 +227,7 @@ function awake() {
   if (napping) { napping = false; if (!state.over) { drawBoard(); tone(660, 0, .1); } }
 }
 function nap() {
-  if (state.over || held || $('guests').open || document.hidden) return awake();
+  if (state.over || held || document.querySelector('dialog[open]') || document.hidden) return awake();
   napping = true; drawBoard(); discover('nap');
   const i = state.board.findIndex(v => v >= 0);
   if (i >= 0) say(i, 'Zzz…');
@@ -356,7 +358,7 @@ board.addEventListener('pointerdown', e => {
 });
 addEventListener('keydown', e => {
   awake();
-  if ($('guests').open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^[a-z]$/i.test(e.key)) {
     typed = (typed + e.key.toLowerCase()).slice(-5);
     if (typed === 'party') { typed = ''; hats(); }
@@ -387,7 +389,22 @@ $('new').onclick = () => {
   if (state.over || !state.score || sure) { unsure(); return restart(); }
   $('new').textContent = 'Start over?'; sure = setTimeout(unsure, 2500);
 };
-$('again').onclick = restart;
+let waiting = false; // an ad is on its way or on screen
+$('again').onclick = async () => {
+  if (waiting) return;
+  waiting = true; await Ads.between(); waiting = false;
+  restart();
+};
+$('revive').onclick = async () => {
+  if (waiting) return;
+  waiting = true; const earned = await Ads.reward(); waiting = false;
+  const next = earned && E.revive(state);
+  if (!next) { $('final').textContent = 'That ad didn’t finish, so no second chance this time.'; return drawRevive(); }
+  const old = state.board;
+  state = next; store.set('game', state); drawAll();
+  old.forEach((v, i) => { if (v >= 0 && state.board[i] < 0) popCells([i], v, 7, 3); });
+  shout('Second chance!'); tune([330, 392, 523, 659], .09);
+};
 $('bunting').onclick = () => {
   $('list').innerHTML = GUESTS.map(([id, name, riddle], i) => {
     const got = found.includes(id);
@@ -399,4 +416,16 @@ addEventListener('resize', drawBunting);
 
 document.body.classList.toggle('hats', store.get('hats') === true);
 drawSound(); drawBunting(); drawAll(); awake();
+Ads.start(drawRevive);
+
+// Save the web version for offline play. The Android app already has its files inside it.
+if (/^https?:$/.test(location.protocol) && !window.Capacitor) {
+  const sw = navigator.serviceWorker;
+  addEventListener('load', () => {
+    try {
+      if (sw?.controller) sw.controller.postMessage('refresh');
+      sw?.register('sw.js').catch(() => {});
+    } catch {}
+  });
+}
 }

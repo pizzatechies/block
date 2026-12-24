@@ -5,7 +5,10 @@
 <title>Block Party</title>
 <meta name="claude:search" content="Block Party is a block puzzle game similar to Block Blast. Drag three shapes at a time onto an 8 by 8 board and fill rows or columns to clear them, building streaks for a higher score. The blocks are colourful characters with faces, on a coral party background with bunting. Six hidden secrets can be found.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&family=Titan+One&display=swap">
+<meta name="theme-color" content="#ff6a55">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,11 +32,14 @@
     <div id="over" hidden>
       <h2>Party’s over</h2>
       <p id="final"></p>
+      <button id="revive" hidden>Watch an ad to keep playing</button>
       <button id="again">Play again</button>
     </div>
   </div>
   <p id="hint">Drag shapes onto the board. Fill a row or column to clear it.<span> Keys: 1 to 3, arrows, Enter.</span></p>
+  <button id="adchoices" hidden>Ad choices</button>
 </main>
+<div id="turn"><h2>Turn your phone upright</h2><p>Block Party is played in portrait.</p></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="toast" role="status"></div>
 <dialog id="guests" aria-labelledby="gh">
@@ -43,6 +49,8 @@
   <form method="dialog"><button>Back to the party</button></form>
 </dialog>
 <script src="engine.js"></script>
+<script src="ads-config.js"></script>
+<script src="ads.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

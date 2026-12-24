@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert/strict');
-const E = require('../engine.js');
+const E = require('../www/engine.js');
 
 const rngFrom = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const shapeOf = cells => E.SHAPES.findIndex(s => JSON.stringify(s.cells) === JSON.stringify(cells));
@@ -51,6 +51,18 @@ test('game over when nothing fits', () => {
   const b = E.emptyBoard().map((_, i) => ((i >> 3) + i) % 2 ? 0 : -1);
   assert.equal(E.isOver(b, [{ shape: DUO, color: 0 }, null, null]), true);
   assert.equal(E.isOver(b, [{ shape: DUO, color: 0 }, { shape: DOT, color: 0 }, null]), false);
+});
+test('a second chance clears three rows, deals a fitting set, and works once', () => {
+  const b = E.emptyBoard().map((_, i) => ((i >> 3) + i) % 2 ? 0 : -1);
+  const s = state(b, [{ shape: DUO, color: 0 }, null, null], { over: true, score: 90 });
+  assert.equal(E.revive({ ...s, over: false }), null);
+  const r = E.revive(s, rngFrom(5));
+  assert.equal(r.board.filter(v => v >= 0).length, 32 - 12);
+  assert.equal(r.score, 90);
+  assert.ok(E.validState(r) && !r.over && !E.isOver(r.board, r.pieces));
+  const [y, x] = E.spots(r.board, r.pieces[0].shape)[0];
+  const next = E.move(r, 0, y, x).state;
+  assert.equal(E.revive({ ...next, over: true }), null, 'still used up after a move');
 });
 test('every deal can be fully placed in some order', () => {
   const solve = (b, ps) => !ps.length || ps.some((p, i) => E.spots(b, p.shape)

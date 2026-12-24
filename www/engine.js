@@ -88,7 +88,7 @@
       const res = place(board, p, ...s[Math.floor(rng() * s.length)]);
       if (!res.lines) board = res.board;
     }
-    return { board, pieces: deal(board, rng), score: 0, streak: 0, misses: 0, over: false };
+    return { board, pieces: deal(board, rng), score: 0, streak: 0, misses: 0, over: false, revived: false };
   }
 
   const isOver = (board, pieces) => !pieces.some(p => p && spots(board, p.shape).length);
@@ -107,8 +107,17 @@
     if (pieces.every(p => !p)) pieces = deal(result.board, rng);
     return {
       gained, swept, result,
-      state: { board: result.board, pieces, streak, misses, score: state.score + gained, over: isOver(result.board, pieces) },
+      state: { board: result.board, pieces, streak, misses, score: state.score + gained, over: isOver(result.board, pieces), revived: Boolean(state.revived) },
     };
+  }
+
+  // A second chance, once per game: clears the three fullest rows and deals a set that fits.
+  function revive(state, rng = Math.random) {
+    if (!state.over || state.revived) return null;
+    const count = y => range.filter(x => state.board[at(y, x)] >= 0).length;
+    const rows = [...range].sort((a, b) => count(b) - count(a)).slice(0, 3);
+    const board = state.board.map((v, i) => rows.includes(Math.floor(i / SIZE)) ? -1 : v);
+    return { ...state, board, pieces: deal(board, rng), streak: 0, misses: 0, over: false, revived: true };
   }
 
   // Easter egg triggers that depend on a move.
@@ -134,6 +143,6 @@
       [s.score, s.streak, s.misses].every(v => int(v, 0, Infinity)) && typeof s.over === 'boolean';
   }
 
-  const api = { SIZE, COLORS, SHAPES, at, emptyBoard, canPlace, spots, place, deal, newGame, isOver, move, isConga, isPizza, choirStep, validState };
+  const api = { SIZE, COLORS, SHAPES, at, emptyBoard, canPlace, spots, place, deal, newGame, isOver, move, revive, isConga, isPizza, choirStep, validState };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(globalThis);

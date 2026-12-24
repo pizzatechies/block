@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="party">#FF6A55</color>
+    <color name="colorPrimary">#FF6A55</color>
+    <color name="colorPrimaryDark">#3B1031</color>
+    <color name="colorAccent">#3B1031</color>
+</resources>
