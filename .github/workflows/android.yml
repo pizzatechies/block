@@ -65,6 +65,10 @@ jobs:
           adb shell cmd connectivity airplane-mode disable; sleep 5
           adb install -r with-key.apk
           open 4-with-key 15
+          # Answer the ad question ("No thanks"), which starts LevelPlay. It turns the made-up key down; the game must carry on.
+          adb logcat -c; adb shell input tap 540 1520; sleep 20
+          adb exec-out screencap -p > shots/5-ads-started.png; adb logcat -d > shots/5-ads-started.log
+          adb shell pidof $APP; grep LevelPlayPlugin shots/5-ads-started.log
           ! grep -E "FATAL EXCEPTION|ANR in $APP" shots/*.log
       - uses: actions/upload-artifact@v5
         if: always()
