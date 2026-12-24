@@ -4,7 +4,7 @@ A block puzzle in the style of Block Blast. Drag three shapes at a time onto an 
 
 One game, two ways to play it, both in portrait and both working offline:
 
-- **Android app** (`android/`): the game in a Capacitor app, with ads from Unity LevelPlay.
+- **Android and iPhone apps** (`android/`, `ios/`): the game in a Capacitor app, with ads from Unity LevelPlay.
 - **Web page** (`www/`): any static host over HTTPS. After the first visit it plays offline and can be added to the home screen. It has no ads, because LevelPlay has no web SDK.
 
 ## Files
@@ -13,7 +13,7 @@ One game, two ways to play it, both in portrait and both working offline:
 - `www/game.js`: drawing, input, sound and easter eggs
 - `www/ads.js`, `www/ads-config.js`: when ads show, and your LevelPlay IDs
 - `www/sw.js`: offline play for the web page
-- `android/app/src/main/java/com/pizzatechies/blockparty/LevelPlayPlugin.java`: connects the game to the LevelPlay SDK
+- `android/app/src/main/java/com/pizzatechies/blockparty/LevelPlayPlugin.java`, `ios/App/App/LevelPlayPlugin.swift`: connect the game to the LevelPlay SDK
 - `test/`: rule tests, run with `npm test`
 
 Open `www/index.html` in a browser to play. Keyboard: `1` to `3` picks up a shape, arrows move it, Enter places it, Escape puts it back.
@@ -29,12 +29,20 @@ npm run apk
 
 The app lands in `android/app/build/outputs/apk/debug/app-debug.apk`. After changing anything in `www/`, run `npm run sync` or build again.
 
+For the signed release, put `keystore.properties` in `android/` with `storeFile` set to where the `.jks` key file is, then run `npm run release`. The app lands in `android/app/build/outputs/apk/release/app-release.apk`. Never commit the key: this repo is public. Raise `versionCode` in `android/app/build.gradle` for every update.
+
+## Build the iPhone app
+
+Every push that touches the game builds an unsigned `.ipa` on GitHub's hosted Macs: open the run under Actions, "iPhone app", and download `block-party-unsigned-ipa`. iPhones only install signed apps, so sign it with your Apple ID using a tool such as Sideloadly.
+
+On a Mac with Xcode 26 and CocoaPods, run `npm install` and `npx cap sync ios`, then open `ios/App/App.xcworkspace`, choose your team under Signing, and press Run. TestFlight and the App Store need a paid Apple Developer account.
+
 ## Turn on ads
 
-1. In the LevelPlay dashboard, add an Android app with the package name `com.pizzatechies.blockparty`, and create a banner, an interstitial and a rewarded ad unit.
-2. Paste the app key and the three ad unit IDs into `www/ads-config.js`.
+1. In the LevelPlay dashboard, add an Android app and an iOS app, both named `com.pizzatechies.blockparty`. In each, create a banner, an interstitial and a rewarded ad unit.
+2. Paste each app's key and its three ad unit IDs into `www/ads-config.js`.
 3. Set `testSuite: true` to check them in LevelPlay's test screen, then set it back to `false`.
-4. For each extra ad network you enable, add the adapter lines the dashboard gives you to `android/app/build.gradle`.
+4. For each extra ad network you enable, add the adapter lines the dashboard gives you to `android/app/build.gradle` and `ios/App/Podfile`, and its SKAdNetwork IDs to `ios/App/App/Info.plist`.
 
 | Ad | When it shows |
 | --- | --- |
@@ -47,7 +55,7 @@ Offline, or with no IDs set, no ads show and the game plays as normal. Add `?ads
 Before publishing:
 
 - Put a privacy policy online and set `privacyUrl`. Google Play requires one, plus the Data safety form with advertising ID declared.
-- The app asks once whether ads may be personalised, and sends the answer to LevelPlay. For Google ads in the EEA, UK and Switzerland you also need a Google-certified consent tool.
+- The app asks once whether ads may be personalised, and sends the answer to LevelPlay. On iPhone this is Apple's own tracking prompt. For Google ads in the EEA, UK and Switzerland you also need a Google-certified consent tool.
 - If the game is aimed at children, set `childDirected: true` and remove the `AD_ID` permission from `AndroidManifest.xml`. Google Play's Families rules then apply.
 
 <details>
