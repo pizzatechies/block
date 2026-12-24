@@ -37,8 +37,9 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
-        <!-- AppCompat fetches an emoji font from Google Play services at launch. The game doesn't use it,
-             and while connected Android closes the app whenever Play services restarts itself. -->
+        <!-- AppCompat fetches an emoji font from Google Play services at launch, which the game doesn't use.
+             While an app is connected to Play services, Android can close it when they update themselves.
+             This removes one such connection, not necessarily all: the web view may make its own. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
