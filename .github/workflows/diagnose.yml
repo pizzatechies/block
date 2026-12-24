@@ -4,11 +4,15 @@ on: { push: { paths: ['.github/workflows/diagnose.yml'] } }
 permissions: { contents: read }
 jobs:
   launch:
+    strategy: { fail-fast: false, matrix: { code: [shipped, fixed] } }
     runs-on: macos-15
     timeout-minutes: 40
     steps:
       - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - if: matrix.code == 'shipped'
+        run: git checkout a0a9827 -- www # the pages of version 1.2.1
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm ci && npx cap sync ios
@@ -23,7 +27,7 @@ jobs:
                   s = s.replace(a, b)
               open(path, 'w').write(s)
           edit('App/GameViewController.swift', [
-              ("        super.viewDidLoad()\n", "        super.viewDidLoad()\n        print(\"DIAG\", Date().timeIntervalSince1970, \"native viewDidLoad\")\n        for n in [UIApplication.didBecomeActiveNotification, UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification] { NotificationCenter.default.addObserver(forName: n, object: nil, queue: .main) { print(\"DIAG\", Date().timeIntervalSince1970, \"native\", $0.name.rawValue) } }\n"),
+              ("        super.viewDidLoad()\n", "        super.viewDidLoad()\n        setvbuf(stdout, nil, _IONBF, 0)\n        print(\"DIAG\", Date().timeIntervalSince1970, \"native viewDidLoad\")\n        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in let asked = Date().timeIntervalSince1970; self.page.bridge?.webView?.evaluateJavaScript(\"document.readyState\") { v, e in print(\"DIAG\", Date().timeIntervalSince1970, \"native asked the page at\", asked, v ?? \"-\", e?.localizedDescription ?? \"\") } }\n        for n in [UIApplication.didBecomeActiveNotification, UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification] { NotificationCenter.default.addObserver(forName: n, object: nil, queue: .main) { print(\"DIAG\", Date().timeIntervalSince1970, \"native\", $0.name.rawValue) } }\n"),
               ("    func uncover() {\n", "    func uncover() {\n        print(\"DIAG\", Date().timeIntervalSince1970, \"native uncover, still covered:\", cover.superview != nil)\n"),
           ])
           PY
@@ -51,22 +55,25 @@ jobs:
             document.addEventListener('visibilitychange', () => say('visibility', document.visibilityState));
             const state = () => { const s = document.getElementById('splash'), l = s && s.querySelector('.maker');
               say('frames', frames, document.visibilityState, 'ready', document.readyState, 'splash', s ? '[' + s.className + ']' : 'gone', 'logo', l ? l.complete + ' ' + l.naturalWidth : '-', 'key', (window.AD_CONFIG || {ios: {}}).ios.appKey, 'skin', document.documentElement.dataset.skin); };
-            say('head runs'); state(); setInterval(state, 500); })();
+            say('head runs'); state(); let n = -1; try { n = localStorage.length; } catch (e) { say('storage', e.message); } say('storage read', n);
+            new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(x => { if (x.tagName === 'SCRIPT') { say('found', x.getAttribute('src')); x.addEventListener('load', () => say('ran', x.getAttribute('src'))); } }))).observe(document, { childList: true, subtree: true }); setInterval(state, 500); })();
           </script>'''))
           PY
           cp "$APP/public/ads-config.js" plain.js
           sed "s/appKey: ''/appKey: 'dummy123'/; s/banner: ''/banner: 'b1'/; s/interstitial: ''/interstitial: 'i1'/; s/rewarded: ''/rewarded: 'r1'/" plain.js > keyed.js
-          for n in 1-plain 2-keyed 3-plain 4-keyed 5-plain 6-keyed 7-plain 8-keyed; do
+          set +e
+          start() { limit 60 xcrun simctl boot "$ID"; limit 300 xcrun simctl bootstatus "$ID" -b > /dev/null; sleep 15; limit 120 xcrun simctl io "$ID" screenshot shots/ready.png; }
+          note() { python3 -c "import sys,time;print('DIAG',time.time(),*sys.argv[1:])" "$@" >> "shots/$n.log"; }
+          for n in 1-plain 2-keyed 3-plain 4-keyed 5-keyed 6-plain 7-keyed 8-keyed; do
             cp "${n#*-}.js" "$APP/public/ads-config.js"
-            limit 120 xcrun simctl install "$ID" "$APP"
-            python3 -c "import time;print('DIAG',time.time(),'launch asked')" > "shots/$n.log"
-            limit 60 xcrun simctl launch --console-pty --terminate-running-process "$ID" com.pizzatechies.blockaroni >> "shots/$n.log" 2>&1 &
-            for i in 1 2 3 4 5 6; do
-              python3 -c "import time;print('DIAG',time.time(),'photo $i asked')" >> "shots/$n.log"
-              limit 60 xcrun simctl io "$ID" screenshot "shots/$n-$i.png" || true
-              python3 -c "import time;print('DIAG',time.time(),'photo $i done')" >> "shots/$n.log"; sleep 2
-            done
+            note install; limit 90 xcrun simctl install "$ID" "$APP" || { note simulator frozen; limit 60 xcrun simctl shutdown "$ID"; start; limit 90 xcrun simctl install "$ID" "$APP"; }
+            note launch
+            limit 60 xcrun simctl launch --terminate-running-process --stdout="$PWD/shots/$n.app.log" --stderr="$PWD/shots/$n.err.log" "$ID" com.pizzatechies.blockaroni || { note launch hung; limit 60 xcrun simctl shutdown "$ID"; start; continue; }
+            for i in 1 2 3 4; do note photo $i; limit 60 xcrun simctl io "$ID" screenshot "shots/$n-$i.png"; note photo $i done; sleep 3; done
+            for p in $(pgrep -f 'WebKit.WebContent' | tail -3) $(pgrep -x App); do limit 20 sample $p 1 -file "shots/$n.sample-$p.txt" > /dev/null; done
+            ps -axo pid,stat,etime,%cpu,comm | grep -E 'WebKit|App.app/App' | grep -v grep > "shots/$n.ps.txt"
           done
+          true
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: diagnosis, path: ios/App/shots }
+        with: { name: 'diagnosis-${{ matrix.code }}', path: ios/App/shots }
