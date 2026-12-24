@@ -1,4 +1,4 @@
-package com.pizzatechies.blockparty;
+package com.pizzatechies.blockaroni;
 
 import android.os.Handler;
 import android.os.Looper;

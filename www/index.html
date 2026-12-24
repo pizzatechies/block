@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Block Party</title>
-<meta name="claude:search" content="Block Party is a block puzzle game similar to Block Blast. Drag three shapes at a time onto an 8 by 8 board and fill rows or columns to clear them, building streaks for a higher score. The blocks are colourful characters with faces, on a coral party background with bunting. Six hidden secrets can be found.">
+<title>Blockaroni</title>
+<meta name="claude:search" content="Blockaroni is a block puzzle game similar to Block Blast, by Pizza Technologies. Drag three shapes at a time onto an 8 by 8 board and fill rows or columns to clear them. Adventure has 48 levels, set out as six pizzas of eight slices, where clearing lines collects toppings. Classic is endless. The blocks are colourful characters with faces. It has colour themes, including Christmas, and hidden secrets.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ff6a55">
 <link rel="manifest" href="manifest.json">
@@ -11,17 +11,44 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-view="home">
+<div id="snow" aria-hidden="true"></div>
 <button id="bunting" aria-label="Open the secret guest list"></button>
+
+<section id="home">
+  <div class="porch"><img id="hero" src="icons/hero.svg" alt=""><button id="gift" aria-label="A present" hidden></button></div>
+  <h1>Blockaroni</h1>
+  <div class="modes">
+    <button id="adventure"><b>Adventure</b><span></span></button>
+    <button id="classic"><b>Classic</b><span></span></button>
+  </div>
+  <div class="prefs">
+    <button id="sound" aria-pressed="true">Sound on</button>
+    <button id="buzz" aria-pressed="true" hidden>Vibration on</button>
+    <button id="adchoices" hidden>Ad choices</button>
+  </div>
+  <div id="skins" role="group" aria-label="Colour theme"></div>
+  <button id="by"><img src="icons/pizza-technologies.png" alt=""><span>Powered by<b>Pizza Technologies</b></span></button>
+</section>
+
+<section id="map">
+  <div class="bar"><button id="maphome">Home</button><p id="which"></p></div>
+  <h2 id="pizza"></h2>
+  <svg id="pie" viewBox="-112 -112 224 224" role="group" aria-label="Levels"></svg>
+  <div class="turn"><button id="prev" aria-label="Previous pizza">‹</button><p id="goal"></p><button id="next" aria-label="Next pizza">›</button></div>
+  <button id="start"></button>
+</section>
+
 <main>
   <header>
-    <h1><button id="title">Block Party</button></h1>
-    <div class="nums">
+    <h1><button id="title">Blockaroni</button></h1>
+    <div class="nums" id="nums">
       <p>Score <b id="score">0</b></p>
       <p>Best <b id="best">0</b></p>
     </div>
+    <div class="nums" id="goals" hidden></div>
     <div class="tools">
-      <button id="sound" aria-pressed="true">Sound on</button>
+      <button id="menu">Home</button>
       <button id="new">New game</button>
     </div>
   </header>
@@ -30,22 +57,27 @@
     <div id="board" role="img" aria-label="8 by 8 board"></div>
     <div id="streak" hidden></div>
     <div id="over" hidden>
-      <h2>Party’s over</h2>
+      <h2 id="verdict"></h2>
       <p id="final"></p>
       <button id="revive" hidden>Watch an ad to keep playing</button>
       <button id="again">Play again</button>
     </div>
   </div>
-  <p id="hint">Drag shapes onto the board. Fill a row or column to clear it.<span> Keys: 1 to 3, arrows, Enter.</span></p>
-  <button id="adchoices" hidden>Ad choices</button>
+  <p id="hint"></p>
 </main>
-<div id="turn"><h2>Turn your phone upright</h2><p>Block Party is played in portrait.</p></div>
+
+<div id="turn"><h2>Turn your phone upright</h2><p>Blockaroni is played in portrait.</p></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="toast" role="status"></div>
 <dialog id="guests" aria-labelledby="gh">
   <h2 id="gh">Secret guests</h2>
   <p>Six guests are hiding at this party. Their flag gets a star when they turn up.</p>
   <ul id="list"></ul>
+  <div id="late" hidden>
+    <h2>Christmas guests</h2>
+    <p>Three more only come while the Christmas theme is on.</p>
+    <ul id="latelist"></ul>
+  </div>
   <form method="dialog"><button>Back to the party</button></form>
 </dialog>
 <script src="engine.js"></script>

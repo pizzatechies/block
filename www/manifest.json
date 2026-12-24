@@ -1,7 +1,7 @@
 {
-  "name": "Block Party",
-  "short_name": "Block Party",
-  "description": "A block puzzle where every block has a face. Plays offline.",
+  "name": "Blockaroni",
+  "short_name": "Blockaroni",
+  "description": "A block puzzle with 48 pizza levels and an endless mode. Plays offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

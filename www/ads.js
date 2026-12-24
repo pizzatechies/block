@@ -19,7 +19,7 @@ const Ads = (() => {
   const readConsent = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
   function askConsent() {
     const el = dialog(`<h2>Your ad choices</h2>
-      <p>Ads keep Block Party free. If you say yes, Unity LevelPlay and its ad partners can use your device’s advertising ID to pick ads for you. If you say no, you still see ads, just less relevant ones.</p>
+      <p>Ads keep Blockaroni free. If you say yes, Unity LevelPlay and its ad partners can use your device’s advertising ID to pick ads for you. If you say no, you still see ads, just less relevant ones.</p>
       <p class="policy" hidden><a>Privacy policy</a></p>
       <div class="pair"><button value="yes">Yes, that’s fine</button><button value="no">No thanks</button></div>`);
     if (/^https:/.test(config.privacyUrl)) { el.querySelector('a').href = config.privacyUrl; el.querySelector('.policy').hidden = false; }
@@ -51,7 +51,7 @@ const Ads = (() => {
     addEventListener('online', iphone ? () => connect(false) : go);
     if (!config.childDirected) {
       const b = document.getElementById('adchoices');
-      root.classList.add('has-choices'); b.hidden = false; b.onclick = iphone ? () => plugin.openSettings() : askConsent;
+      b.hidden = false; b.onclick = iphone ? () => plugin.openSettings() : askConsent;
     }
   }
 
@@ -60,7 +60,7 @@ const Ads = (() => {
     root.classList.add('has-banner');
     const el = document.createElement('div');
     el.id = 'banner'; el.textContent = 'Banner ad goes here';
-    document.querySelector('main').append(el);
+    document.body.append(el);
     rewardReady = true;
   }
   const placeholder = (title, seconds) => new Promise(done => {

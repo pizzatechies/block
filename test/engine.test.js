@@ -103,3 +103,76 @@ test('broken saves are rejected', () => {
   for (const bad of [null, {}, { ...E.newGame(rngFrom(3)), board: [1] }, { ...E.newGame(rngFrom(3)), pieces: [{ shape: 999, color: 0 }, null, null] }])
     assert.equal(E.validState(bad), false);
 });
+
+/* ---------- Adventure ---------- */
+const topsAt = o => { const t = Array(64).fill(0); for (const i in o) t[i] = o[i]; return t; };
+const inLevel = (n, left, board, pieces, tops, extra) => state(board, pieces, { level: n, left, tops: topsAt(tops), won: false, revived: false, ...extra });
+
+test('every level has a goal, a fixed start and a valid state', () => {
+  assert.equal(E.LEVELS, 48);
+  for (let n = 1; n <= E.LEVELS; n++) {
+    const { kind, need } = E.level(n), a = E.newLevel(n, rngFrom(3)), b = E.newLevel(n, rngFrom(99));
+    assert.equal(need.length, kind === 'toppings' ? 4 : 1);
+    assert.ok(need.some(v => v > 0), `level ${n}`);
+    assert.deepEqual([a.board, a.tops], [b.board, b.tops], 'the same board every time');
+    assert.ok(E.validState(a) && !a.over && !a.won);
+    assert.equal(E.place(a.board, a.pieces[0], ...E.spots(a.board, a.pieces[0].shape)[0]).lines <= 1, true);
+    if (kind === 'toppings') need.forEach((v, k) => assert.ok(a.tops.filter(t => t === k + 1).length <= v));
+  }
+});
+test('clearing a line collects its toppings, and the last one wins', () => {
+  const b = fill(E.emptyBoard(), [...seq(7, i => [0, i]), [5, 5]]);
+  const s = inLevel(1, [0, 1, 0, 1], b, [{ shape: DOT, color: 0, top: [0, 4] }, { shape: DOT, color: 1 }, null], { 3: 2, 45: 1 });
+  const m = E.move(s, 0, 0, 7);
+  assert.deepEqual(m.picked.map(p => p[1]).sort(), [2, 4]);
+  assert.deepEqual(m.state.left, [0, 0, 0, 0]);
+  assert.equal(m.state.tops[45], 1, 'others stay');
+  assert.ok(m.state.won && !m.state.over);
+  assert.equal(E.move(m.state, 1, 2, 2), null, 'a won level is finished');
+});
+test('line and point levels count down', () => {
+  const b = fill(E.emptyBoard(), [...seq(7, i => [0, i]), [5, 5]]), dot = [{ shape: DOT, color: 0 }, { shape: DOT, color: 1 }, null];
+  assert.deepEqual(E.move(inLevel(4, [4], b, dot, {}), 0, 0, 7).state.left, [3]);
+  assert.deepEqual(E.move(inLevel(2, [80], b, dot, {}), 0, 0, 7).state.left, [69]);
+  assert.ok(E.move(inLevel(2, [11], b, dot, {}), 0, 0, 7).state.won);
+});
+test('toppings that are still needed keep arriving, never more than needed', () => {
+  const rng = rngFrom(11);
+  for (let n = 1; n <= E.LEVELS; n += 3) {
+    let s = E.newLevel(n, rng), moves = 0;
+    while (!s.over && !s.won && moves++ < 200) {
+      const slot = s.pieces.findIndex(p => p && E.spots(s.board, p.shape).length), o = E.spots(s.board, s.pieces[slot].shape);
+      s = E.move(s, slot, ...o[Math.floor(rng() * o.length)], rng).state;
+      assert.ok(E.validState(s), `level ${n}`);
+      if (E.level(n).kind === 'toppings') s.left.forEach((v, k) => assert.ok(
+        s.tops.filter(t => t === k + 1).length + s.pieces.filter(p => p?.top?.[1] === k + 1).length <= v));
+    }
+  }
+  const bare = inLevel(1, [0, 0, 0, 2], E.emptyBoard(), [{ shape: DOT, color: 0 }, null, null], {});
+  const got = seq(40, () => E.move(bare, 0, 0, 0, rng).state.pieces.filter(p => p.top).length);
+  assert.ok(got.some(v => v > 0) && got.every(v => v <= 2));
+});
+test('a second chance works in a level and drops the toppings it sweeps away', () => {
+  const b = E.emptyBoard().map((_, i) => ((i >> 3) + i) % 2 ? 0 : -1);
+  const s = inLevel(1, [0, 0, 0, 2], b, [{ shape: DUO, color: 0 }, null, null], { 1: 4, 62: 4 }, { over: true });
+  const r = E.revive(s, rngFrom(5));
+  assert.ok(E.validState(r) && r.level === 1 && !r.over);
+  assert.ok(r.tops.every((t, i) => !t || r.board[i] >= 0));
+  assert.deepEqual(r.left, [0, 0, 0, 2]);
+});
+test('broken level saves are rejected, and classic saves carry no toppings', () => {
+  const ok = E.newLevel(9, rngFrom(3));
+  for (const bad of [{ level: 0 }, { level: 49 }, { left: [1] }, { tops: [1] }, { won: 1 }, { pieces: [{ shape: DOT, color: 0, top: [5, 1] }, null, null] }])
+    assert.equal(E.validState({ ...ok, ...bad }), false, JSON.stringify(bad));
+  assert.equal(E.validState({ ...E.newGame(rngFrom(3)), pieces: [{ shape: DOT, color: 0, top: [0, 1] }, null, null] }), false);
+});
+test('a snowman needs three whites standing, built from more than one piece', () => {
+  const white = E.COLORS - 1, run = (list, p, r, c) => {
+    const b = fill(E.emptyBoard(), list, white);
+    return E.isSnowman(E.place(b, p, r, c), b, E.SHAPES[p.shape].cells.map(([y, x]) => E.at(r + y, c + x)));
+  };
+  assert.equal(run([[6, 2], [7, 2]], { shape: DOT, color: white }, 5, 2), true);
+  assert.equal(run([[6, 2], [7, 2]], { shape: DOT, color: 0 }, 5, 2), false);
+  assert.equal(run([[7, 1], [7, 2]], { shape: DOT, color: white }, 7, 3), false, 'lying down');
+  assert.equal(run([], { shape: shapeOf([[0, 0], [1, 0], [2, 0]]), color: white }, 0, 0), false, 'one piece');
+});

@@ -46,10 +46,13 @@ class GameViewController: UIViewController {
     }
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
+    override var childForStatusBarStyle: UIViewController? { page }
+    override var childForStatusBarHidden: UIViewController? { page }
 }
 
 class PageViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(LevelPlayPlugin())
+        bridge?.registerPluginInstance(ShellPlugin())
     }
 }

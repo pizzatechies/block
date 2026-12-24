@@ -1,6 +1,10 @@
-# Block Party
+# Blockaroni
 
-A block puzzle in the style of Block Blast. Drag three shapes at a time onto an 8×8 board, and fill rows or columns to clear them. Clear again within three moves to keep a streak. The game ends when none of your shapes fit.
+A block puzzle in the style of Block Blast, by Pizza Technologies. Drag three shapes at a time onto an 8×8 board, and fill rows or columns to clear them. Clear again within three moves to keep a streak. The game ends when none of your shapes fit.
+
+- **Adventure**: 48 levels, set out as six pizzas of eight slices. Collect toppings by clearing the lines they sit in, clear a number of lines, or reach a score.
+- **Classic**: endless. It just goes.
+- **Themes**: Party, Christmas, Seaside, Midnight and a hidden one. Christmas puts itself on from 1 December to 6 January, unless the player picks another.
 
 One game, two ways to play it, both in portrait and both working offline:
 
@@ -9,11 +13,11 @@ One game, two ways to play it, both in portrait and both working offline:
 
 ## Files
 
-- `www/engine.js`: the rules, with no browser code
-- `www/game.js`: drawing, input, sound and easter eggs
+- `www/engine.js`: the rules and the levels, with no browser code
+- `www/game.js`: drawing, input, sound, vibration, themes and easter eggs
 - `www/ads.js`, `www/ads-config.js`: when ads show, and your LevelPlay IDs
 - `www/sw.js`: offline play for the web page
-- `android/app/src/main/java/com/pizzatechies/blockparty/LevelPlayPlugin.java`, `ios/App/App/LevelPlayPlugin.swift`: connect the game to the LevelPlay SDK
+- `android/app/src/main/java/com/pizzatechies/blockaroni/`, `ios/App/App/`: the two apps. `LevelPlayPlugin` connects the game to the LevelPlay SDK, and `ShellPlugin` colours the strip behind the clock to match the theme
 - `test/`: rule tests, run with `npm test`
 
 Open `www/index.html` in a browser to play. Keyboard: `1` to `3` picks up a shape, arrows move it, Enter places it, Escape puts it back.
@@ -33,13 +37,13 @@ For the signed release, put `keystore.properties` in `android/` with `storeFile`
 
 ## Build the iPhone app
 
-Every push that touches the game builds an unsigned `.ipa` on GitHub's hosted Macs: open the run under Actions, "iPhone app", and download `block-party-unsigned-ipa`. iPhones only install signed apps, so sign it with your Apple ID using a tool such as Sideloadly.
+Every push that touches the game builds an unsigned `.ipa` on GitHub's hosted Macs: open the run under Actions, "iPhone app", and download `blockaroni-unsigned-ipa`. iPhones only install signed apps, so sign it with your Apple ID using a tool such as Sideloadly.
 
 On a Mac with Xcode 26 and CocoaPods, run `npm install` and `npx cap sync ios`, then open `ios/App/App.xcworkspace`, choose your team under Signing, and press Run. TestFlight and the App Store need a paid Apple Developer account.
 
 ## Turn on ads
 
-1. In the LevelPlay dashboard, add an Android app and an iOS app, both named `com.pizzatechies.blockparty`. In each, create a banner, an interstitial and a rewarded ad unit.
+1. In the LevelPlay dashboard, add an Android app and an iOS app, both named `com.pizzatechies.blockaroni`. In each, create a banner, an interstitial and a rewarded ad unit.
 2. Paste each app's key and its three ad unit IDs into `www/ads-config.js`.
 3. Set `testSuite: true` to check them in LevelPlay's test screen, then set it back to `false`.
 4. For each extra ad network you enable, add the adapter lines the dashboard gives you to `android/app/build.gradle` and `ios/App/Podfile`, and its SKAdNetwork IDs to `ios/App/App/Info.plist`.
@@ -47,8 +51,8 @@ On a Mac with Xcode 26 and CocoaPods, run `npm install` and `npx cap sync ios`, 
 | Ad | When it shows |
 | --- | --- |
 | Banner | Under the game, which shrinks to make room, so it never covers anything |
-| Full screen | On "Play again" after every second game, at least two minutes apart |
-| Reward | Only if the player taps "Watch an ad to keep playing": clears three rows, once per game |
+| Full screen | When moving on from every second finished game or level, at least two minutes apart |
+| Reward | Only if the player taps "Watch an ad to keep playing": clears three rows, once per game or level |
 
 Offline, or with no IDs set, no ads show and the game plays as normal. Add `?ads=preview` to the web address to see placeholders.
 
@@ -73,6 +77,18 @@ Each one found puts a star on the bunting. Click the bunting for riddles. They n
 | The shy one | Poke the same block eight times; it changes colour for good |
 
 Finding all six starts a disco.
+
+Three more come only while the Christmas theme is on:
+
+| Guest | How to find it |
+| --- | --- |
+| The man with the sack | Let the blocks fall asleep, then wait seven seconds more |
+| The snowman | Stack white blocks three high, from more than one piece |
+| The present | Tap the present on the home screen three times |
+
+The bunting choir also sings a different song at Christmas, and the hats change.
+
+The black and gold theme unlocks after five taps on "Powered by Pizza Technologies".
 </details>
 
 Fonts: Titan One and Figtree, under the SIL Open Font License (`www/fonts/`).

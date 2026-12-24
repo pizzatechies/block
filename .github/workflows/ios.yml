@@ -15,9 +15,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ipa:
+  iphone:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,29 +32,19 @@ jobs:
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E '^/.*(error|warning):|BUILD|error:' || { tail -60 build.log; exit 1; }
           mkdir -p output/Payload
           cp -R build/Build/Products/Release-iphoneos/App.app output/Payload/
-          cd output && zip -qry block-party-unsigned.ipa Payload
+          cd output && zip -qry blockaroni-unsigned.ipa Payload
       - uses: actions/upload-artifact@v5
         with:
-          name: block-party-unsigned-ipa
-          path: ios/App/output/block-party-unsigned.ipa
+          name: blockaroni-unsigned-ipa
+          path: ios/App/output/blockaroni-unsigned.ipa
           if-no-files-found: error
-
-  simulator:
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 22 }
-      - run: npm ci
-      - run: npx cap sync ios
       - name: Build for the simulator
         working-directory: ios/App
         run: |
           set -o pipefail
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E '^/.*error:|BUILD|error:' || { tail -60 build.log; exit 1; }
-      - name: Open the app, without and with a placeholder ad key
+      - name: Open the app in the simulator
         working-directory: ios/App
         run: |
           mkdir -p shots
@@ -63,14 +53,28 @@ jobs:
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
           run() {
             xcrun simctl install "$ID" "$APP"
-            xcrun simctl launch --terminate-running-process --stdout="$PWD/shots/$1.log" --stderr="$PWD/shots/$1.err.log" "$ID" com.pizzatechies.blockparty
-            sleep 25
+            xcrun simctl launch --terminate-running-process --stdout="$PWD/shots/$1.log" --stderr="$PWD/shots/$1.err.log" "$ID" com.pizzatechies.blockaroni
+            sleep 20
             xcrun simctl io "$ID" screenshot "shots/$1.png"
-            xcrun simctl spawn "$ID" launchctl list | grep com.pizzatechies.blockparty
+            xcrun simctl spawn "$ID" launchctl list | grep com.pizzatechies.blockaroni
           }
-          run plain
+          run 1-home
+          # The simulator can't be tapped from here, so this copy plays by itself and reports on the plugins.
+          cp "$APP/public/index.html" index.bak
+          cat >> "$APP/public/index.html" <<'JS'
+          <script>setTimeout(async () => {
+            const P = Capacitor.Plugins, say = [];
+            for (const [name, f] of [['haptics', () => P.Haptics.impact({ style: 'HEAVY' })], ['theme strip', () => P.Shell.paint({ color: '#25bdb4' })], ['ads plugin', () => P.LevelPlay.showRewarded()]])
+              try { await f(); say.push(name + ' ok'); } catch (e) { say.push(name + ' FAILED ' + e.message); }
+            document.querySelector('[data-skin-id=seaside]').click();
+            document.getElementById('adventure').click(); document.getElementById('start').click();
+            document.getElementById('hint').textContent = say.join(', ');
+          }, 4000)</script>
+          JS
+          run 2-level
+          cp index.bak "$APP/public/index.html"
           sed -i '' "s/appKey: ''/appKey: 'dummy123'/; s/banner: ''/banner: 'b1'/; s/interstitial: ''/interstitial: 'i1'/; s/rewarded: ''/rewarded: 'r1'/" "$APP/public/ads-config.js"
-          run with-key
+          run 3-with-ad-key
       - uses: actions/upload-artifact@v5
         if: always()
         with:
