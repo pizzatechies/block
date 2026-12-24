@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 30
     env:
       IMAGE: system-images;android-34;google_apis;x86_64
+      ANDROID_AVD_HOME: /home/runner/avd
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,6 +33,7 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          mkdir -p $ANDROID_AVD_HOME; echo $ANDROID_HOME/platform-tools >> $GITHUB_PATH
           SDK=$ANDROID_HOME/cmdline-tools/latest/bin
           (yes || true) | $SDK/sdkmanager "$IMAGE" emulator platform-tools > /dev/null
           echo no | $SDK/avdmanager create avd -n phone -k "$IMAGE" -d pixel_5
