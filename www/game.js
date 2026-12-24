@@ -740,19 +740,27 @@ $('menu').onclick = $('maphome').onclick = back;
 document.body.classList.toggle('hats', store.get('hats') === true);
 wear(skin); show('home');
 
-/* ---------- Splash: the name stacks up, the pizza block lands on it, and the screen parts in eight slices ---------- */
+/* ---------- Splash: the makers' logo, then the name stacks up, the pizza block lands on it, and the screen parts in eight ---------- */
 const splash = $('splash');
 splash.querySelector('svg').innerHTML = Array.from({ length: 8 }, (_, i) => {
   const [x, y] = ray(i * 45 + 22.5, 170).split(' ');
   return `<path d="M0 0L${ray(i * 45, 170)}L${ray(i * 45 + 45, 170)}z" style="--dx:${x}px;--dy:${y}px"/>`;
 }).join('');
-// It jumps out of sight for a moment, and at Christmas it comes back with its hat on.
-if (skin === 'christmas') setTimeout(() => splash.querySelector('.opener img').src = 'icons/hero-christmas.svg', calm.matches ? 0 : 750);
-const landing = calm.matches || setTimeout(() => (taptic || droid) && buzz('place'), 1130);
-const curtain = setTimeout(openUp, calm.matches ? 1500 : 2600);
+let cues = [];
+const cue = (f, ms) => cues.push(setTimeout(f, ms));
+function raise() {
+  native?.Shell?.ready?.()?.catch?.(() => {}); // the phone's own launch picture can go
+  if (!opening) return;
+  splash.classList.add('go');
+  if (!calm.matches && (taptic || droid)) cue(() => buzz('place'), 2000);
+  cue(openUp, calm.matches ? 2000 : 3700);
+}
+if (skin === 'christmas') splash.querySelector('.opener img').src = 'icons/hero-christmas.svg';
+// Not before the first picture is on the screen, which can take a slow phone seconds.
+requestAnimationFrame(() => requestAnimationFrame(raise));
 function openUp() {
   if (!opening) return;
-  opening = false; clearTimeout(curtain); clearTimeout(landing);
+  opening = false; cues.forEach(clearTimeout);
   splash.classList.add('open'); setTimeout(() => splash.remove(), 600);
   paintPhone();
   Ads.start(drawRevive); // it may ask something, so not before the game can be seen

@@ -1,14 +1,24 @@
 import Capacitor
 import UIKit
 
-/// Colours the strips around the page (behind the clock and the home bar) to match the game's theme.
+/// Hands over from the launch screen, and colours the strips around the page (behind the clock and the home bar)
+/// to match the game's theme.
 @objc(ShellPlugin)
 public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ShellPlugin"
     public let jsName = "Shell"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "paint", returnType: CAPPluginReturnPromise)
     ]
+
+    /// The page has drawn its first picture.
+    @objc func ready(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            (self.bridge?.viewController?.parent as? GameViewController)?.uncover()
+            call.resolve()
+        }
+    }
 
     @objc func paint(_ call: CAPPluginCall) {
         let text = call.getString("color") ?? ""

@@ -73,7 +73,7 @@ jobs:
           timeout 400 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           adb shell settings put global hide_error_dialogs 1; adb logcat -c
           adb install -r plain.apk
-          adb shell am start -n $APP/.MainActivity; for i in 1 2 3 4 5 6; do shot 0-opening-$i; done
+          adb shell am start -n $APP/.MainActivity; for i in $(seq -w 16); do shot 0-opening-$i; done
           sleep 20; shot 1-home
           tap Classic; shot 2-classic
           # The first board is random, so drop each shape in a few places. One of them fits.

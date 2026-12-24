@@ -6,6 +6,8 @@ import UIKit
 class GameViewController: UIViewController {
     private let page = PageViewController()
     private var pageBottom: NSLayoutConstraint!
+    /// The picture of the launch screen, kept over the page until the page has drawn the same one itself.
+    private let cover = UIView()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -25,6 +27,27 @@ class GameViewController: UIViewController {
             pageBottom
         ])
         page.didMove(toParent: self)
+
+        let logo = UIImageView(image: UIImage(named: "Splash"))
+        logo.translatesAutoresizingMaskIntoConstraints = false
+        cover.addSubview(logo)
+        cover.backgroundColor = view.backgroundColor
+        cover.isUserInteractionEnabled = false
+        cover.frame = view.bounds
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(cover)
+        NSLayoutConstraint.activate([
+            logo.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            logo.centerYAnchor.constraint(equalTo: safe.centerYAnchor)
+        ])
+        // In case the page never says so.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.uncover() }
+    }
+
+    func uncover() {
+        UIView.animate(withDuration: 0.12, animations: { self.cover.alpha = 0 }, completion: { _ in
+            self.cover.removeFromSuperview()
+        })
     }
 
     func addBanner(_ banner: UIView, size: CGSize) {

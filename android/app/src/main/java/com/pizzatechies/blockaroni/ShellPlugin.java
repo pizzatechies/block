@@ -16,7 +16,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import org.json.JSONException;
 
-/** What the page can't do itself: colour the strips behind the clock and the navigation bar, and vibrate well. */
+/** What the page can't do itself: hand over from the launch screen, colour the strips behind the clock and the
+ * navigation bar, and vibrate well. */
 @CapacitorPlugin(name = "Shell")
 public class ShellPlugin extends Plugin {
 
@@ -37,6 +38,15 @@ public class ShellPlugin extends Plugin {
             color = next;
             light = call.getBoolean("light", false);
             repaint();
+            call.resolve();
+        });
+    }
+
+    /** The page has drawn its first picture. */
+    @PluginMethod
+    public void ready(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            ((MainActivity) getActivity()).uncover();
             call.resolve();
         });
     }
