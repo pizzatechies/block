@@ -1,9 +1,15 @@
 // Paste your IDs from the LevelPlay dashboard here. They are not secrets: every app ships them.
 // With an empty appKey the app runs normally and shows no ads.
 window.AD_CONFIG = {
-  android: {
+  android: {             // LevelPlay treats Android and iPhone as two apps, each with its own IDs
     appKey: '',
     banner: '',        // ad unit IDs
+    interstitial: '',
+    rewarded: '',
+  },
+  ios: {
+    appKey: '',
+    banner: '',
     interstitial: '',
     rewarded: '',
   },

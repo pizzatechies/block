@@ -1,0 +1,80 @@
+name: iPhone app
+
+# Builds an unsigned .ipa (sign it with your own Apple ID to install it), and opens the app
+# in a simulator to check that it starts.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ios/**', 'www/**', 'package-lock.json', 'capacitor.config.json', '.github/workflows/ios.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Build for iPhone
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E '^/.*(error|warning):|BUILD|error:' || { tail -60 build.log; exit 1; }
+          mkdir -p output/Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app output/Payload/
+          cd output && zip -qry block-party-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v5
+        with:
+          name: block-party-unsigned-ipa
+          path: ios/App/output/block-party-unsigned.ipa
+          if-no-files-found: error
+
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Build for the simulator
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E '^/.*error:|BUILD|error:' || { tail -60 build.log; exit 1; }
+      - name: Open the app, without and with a placeholder ad key
+        working-directory: ios/App
+        run: |
+          mkdir -p shots
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          run() {
+            xcrun simctl install "$ID" "$APP"
+            xcrun simctl launch --terminate-running-process --stdout="$PWD/shots/$1.log" --stderr="$PWD/shots/$1.err.log" "$ID" com.pizzatechies.blockparty
+            sleep 25
+            xcrun simctl io "$ID" screenshot "shots/$1.png"
+            xcrun simctl spawn "$ID" launchctl list | grep com.pizzatechies.blockparty
+          }
+          run plain
+          sed -i '' "s/appKey: ''/appKey: 'dummy123'/; s/banner: ''/banner: 'b1'/; s/interstitial: ''/interstitial: 'i1'/; s/rewarded: ''/rewarded: 'r1'/" "$APP/public/ads-config.js"
+          run with-key
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: simulator
+          path: |
+            ios/App/shots
+            ios/App/build.log

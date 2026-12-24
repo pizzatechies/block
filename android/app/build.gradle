@@ -16,8 +16,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The release key lives outside the repo. android/keystore.properties (git-ignored) points to it.
+    def keyFile = rootProject.file('keystore.properties')
+    if (keyFile.exists()) {
+        def key = new Properties()
+        keyFile.withInputStream { key.load(it) }
+        signingConfigs {
+            release {
+                storeFile = file(key['storeFile'])
+                storePassword = key['storePassword']
+                keyAlias = key['keyAlias']
+                keyPassword = key['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName('release')
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

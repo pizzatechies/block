@@ -1,9 +1,9 @@
-// Ads. In the Android app these come from Unity LevelPlay (see LevelPlayPlugin.java).
+// Ads. In the apps these come from Unity LevelPlay (LevelPlayPlugin.java and .swift).
 // LevelPlay has no web SDK, so browsers get none, except placeholders in preview mode.
 // The game only sees: start, canReward, between, reward.
 const Ads = (() => {
-  const config = window.AD_CONFIG || {}, ids = config.android || {};
-  const plugin = window.Capacitor?.getPlatform?.() === 'android' && window.Capacitor.Plugins?.LevelPlay;
+  const platform = window.Capacitor?.getPlatform?.(), plugin = window.Capacitor?.Plugins?.LevelPlay;
+  const config = window.AD_CONFIG || {}, ids = config[platform] || {};
   const native = Boolean(plugin && ids.appKey), preview = !native && Boolean(config.preview);
   const root = document.documentElement;
   let rewardReady = false, onChange = () => {}, finished = 0, lastAd = 0;
@@ -45,11 +45,13 @@ const Ads = (() => {
       if (typeof consent === 'boolean') connect(consent);
       return typeof consent === 'boolean';
     };
-    if (!go()) askConsent();
-    addEventListener('online', go);
+    // On iPhone the plugin shows Apple's own tracking prompt, which has to be the only question.
+    const iphone = platform === 'ios';
+    if (iphone) connect(false); else if (!go()) askConsent();
+    addEventListener('online', iphone ? () => connect(false) : go);
     if (!config.childDirected) {
       const b = document.getElementById('adchoices');
-      root.classList.add('has-choices'); b.hidden = false; b.onclick = askConsent;
+      root.classList.add('has-choices'); b.hidden = false; b.onclick = iphone ? () => plugin.openSettings() : askConsent;
     }
   }
 
@@ -62,7 +64,7 @@ const Ads = (() => {
     rewardReady = true;
   }
   const placeholder = (title, seconds) => new Promise(done => {
-    const el = dialog(`<h2>${title}</h2><p>This is a placeholder. In the Android app, a LevelPlay ad fills the screen here.</p><button disabled></button>`);
+    const el = dialog(`<h2>${title}</h2><p>This is a placeholder. In the phone app, a LevelPlay ad fills the screen here.</p><button disabled></button>`);
     const b = el.querySelector('button');
     const tick = () => {
       b.textContent = seconds > 0 ? `Closes in ${seconds}` : 'Close ad';
