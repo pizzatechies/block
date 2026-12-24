@@ -756,8 +756,9 @@ function raise() {
   cue(openUp, calm.matches ? 2000 : 3700);
 }
 if (skin === 'christmas') splash.querySelector('.opener img').src = 'icons/hero-christmas.svg';
-// Not before the first picture is on the screen, which can take a slow phone seconds.
-requestAnimationFrame(() => requestAnimationFrame(raise));
+// Not before the logo is on the screen, which can take a slow phone seconds. A logo that never loads must not stop the game.
+Promise.race([splash.querySelector('.maker').decode().catch(() => {}), new Promise(late => setTimeout(late, 3000))])
+  .then(() => requestAnimationFrame(() => requestAnimationFrame(raise)));
 function openUp() {
   if (!opening) return;
   opening = false; cues.forEach(clearTimeout);
