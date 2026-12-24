@@ -752,7 +752,7 @@ function raise() {
   native?.Shell?.ready?.()?.catch?.(() => {}); // the phone's own launch picture can go
   if (!opening) return;
   splash.classList.add('go');
-  if (!calm.matches && (taptic || droid)) cue(() => buzz('place'), 2000);
+  if (!calm.matches && (taptic || droid)) cue(() => buzz('clear'), 2000);
   cue(openUp, calm.matches ? 2000 : 3700);
 }
 if (skin === 'christmas') splash.querySelector('.opener img').src = 'icons/hero-christmas.svg';

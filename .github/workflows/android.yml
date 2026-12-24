@@ -50,7 +50,7 @@ jobs:
           (cd android && ./gradlew -q assembleRelease) && cp $OUT with-key.apk
       - name: Play the app
         run: |
-          mkdir -p shots; APP=com.pizzatechies.blockaroni
+          mkdir -p shots; APP=com.pizzatechies.blockaroni; trap 'adb logcat -d > shots/log.txt' EXIT
           # tap <text>: finds a button on the screen by what it says
           cat > tap.py <<'PY'
           import re, subprocess as sp, sys, time
@@ -76,8 +76,9 @@ jobs:
           adb shell am start -n $APP/.MainActivity; for i in $(seq -w 16); do shot 0-opening-$i; done
           sleep 20; shot 1-home
           tap Classic; shot 2-classic
-          # The first board is random, so drop each shape in a few places. One of them fits.
-          for to in "300 900" "540 1200" "800 1400" "540 1600"; do for from in 210 540 870; do adb shell input swipe $from 1810 $to 500; done; done
+          # The first board is random, so try spots until the middle shape lands. Landing is the heavy click.
+          placed() { adb shell dumpsys vibrator_manager | grep $APP | grep -q HEAVY_CLICK; }
+          for y in 900 1100 1300 1500 1700; do for x in 200 420 640 860; do placed || adb shell input swipe 540 1810 $x $y 400; done; done
           sleep 2; shot 3-moved
           adb shell dumpsys vibrator_manager | grep $APP | tail -4 || echo 'No vibration was recorded'
           adb shell input keyevent BACK; sleep 2; front; shot 4-back-home
