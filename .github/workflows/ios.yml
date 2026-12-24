@@ -13,10 +13,8 @@ permissions:
 jobs:
   # Each job replaces only its own older runs, so a stuck simulator never holds up the .ipa.
   ipa:
-    # Hosted Macs can be scarce, so ask for two kinds. Either file will do: they are the same app.
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15] } }
-    concurrency: { group: 'ipa-${{ matrix.mac }}-${{ github.ref }}', cancel-in-progress: true }
-    runs-on: ${{ matrix.mac }}
+    concurrency: { group: 'ipa-${{ github.ref }}', cancel-in-progress: true }
+    runs-on: macos-15 # has Xcode 26 too, and much shorter queues than macos-26
     timeout-minutes: 20
     steps:
       - name: Use Xcode 26
@@ -37,15 +35,17 @@ jobs:
           cd output && zip -qry blockaroni-unsigned.ipa Payload
       - uses: actions/upload-artifact@v5
         with:
-          name: blockaroni-unsigned-ipa-${{ matrix.mac }}
+          name: blockaroni-unsigned-ipa
           path: ios/App/output/blockaroni-unsigned.ipa
           if-no-files-found: error
 
   simulator:
     concurrency: { group: 'simulator-${{ github.ref }}', cancel-in-progress: true }
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 35
     steps:
+      - name: Use Xcode 26
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22 }

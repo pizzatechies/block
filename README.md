@@ -37,7 +37,7 @@ For the signed release, put `keystore.properties` in `android/` with `storeFile`
 
 ## Build the iPhone app
 
-Every push that touches the game builds an unsigned `.ipa` on GitHub's hosted Macs: open the run under Actions, "iPhone app", and download either `blockaroni-unsigned-ipa`. iPhones only install signed apps, so sign it with your Apple ID using a tool such as Sideloadly.
+Every push that touches the game builds an unsigned `.ipa` on GitHub's hosted Macs: open the run under Actions, "iPhone app", and download `blockaroni-unsigned-ipa`. iPhones only install signed apps, so sign it with your Apple ID using a tool such as Sideloadly.
 
 On a Mac with Xcode 26 and CocoaPods, run `npm install` and `npx cap sync ios`, then open `ios/App/App.xcworkspace`, choose your team under Signing, and press Run. TestFlight and the App Store need a paid Apple Developer account.
 
