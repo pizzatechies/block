@@ -92,7 +92,8 @@ jobs:
           # The answer starts LevelPlay, which turns the made-up key down. The game must carry on.
           tap 'No thanks'; sleep 15; shot 8-ads-started; adb shell pidof $APP; adb logcat -d | grep LevelPlayPlugin
           adb logcat -d > shots/log.txt
-          ! grep -E "FATAL EXCEPTION|ANR in $APP" shots/log.txt
+          # Only our own app counts: uiautomator, which finds the buttons, sometimes crashes itself.
+          ! grep -E "Process: $APP|ANR in $APP|Fatal signal.*pizzatechies" shots/log.txt
       - uses: actions/upload-artifact@v5
         if: always()
         with:
