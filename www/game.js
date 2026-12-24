@@ -56,13 +56,15 @@ const NOTES = [262, 294, 330, 392, 440, 523]; // each colour sings its own note
 const tune = (list, gap = .13, type) => list.forEach((f, i) => tone(f, i * gap, gap * 1.8, type));
 
 /* ---------- Haptics: each kind of moment has its own feel ---------- */
-// Safari has no vibration, so the iPhone app uses the Haptics plugin. Elsewhere: milliseconds on, off, on...
-const taptic = window.Capacitor?.getPlatform?.() === 'ios' && window.Capacitor.Plugins?.Haptics;
-const canBuzz = Boolean(taptic || (navigator.vibrate && matchMedia('(pointer: coarse)').matches));
+// iPhone: Apple's haptics. Android app: Android's own effects (0 click, 2 tick, 5 heavy click) or a pattern.
+// Phone browsers: the pattern, which is milliseconds on, off, on...
+const native = window.Capacitor?.Plugins, phone = window.Capacitor?.getPlatform?.();
+const taptic = phone === 'ios' && native?.Haptics, droid = phone === 'android' && native?.Shell?.buzz && native.Shell;
+const canBuzz = Boolean(taptic || droid || (!native && navigator.vibrate && matchMedia('(pointer: coarse)').matches));
 const FEEL = {
-  lift: [() => { taptic.selectionStart(); return taptic.impact({ style: 'LIGHT' }); }, 14],
-  tick: [() => taptic.selectionChanged(), 9],
-  place: [() => taptic.impact({ style: 'MEDIUM' }), 22],
+  lift: [() => { taptic.selectionStart(); return taptic.impact({ style: 'LIGHT' }); }, [14], 0],
+  tick: [() => taptic.selectionChanged(), [9], 2],
+  place: [() => taptic.impact({ style: 'MEDIUM' }), [22], 5],
   clear: [() => taptic.impact({ style: 'HEAVY' }), [28, 45, 34]],
   big: [() => taptic.notification({ type: 'SUCCESS' }), [32, 40, 32, 40, 70]],
   no: [() => taptic.notification({ type: 'WARNING' }), [16, 60, 16]],
@@ -72,7 +74,12 @@ const FEEL = {
 let buzzOn = store.get('buzz') !== false;
 function buzz(kind) {
   if (!canBuzz || !buzzOn) return;
-  try { if (taptic) FEEL[kind][0]()?.catch?.(() => {}); else navigator.vibrate(FEEL[kind][1]); } catch {}
+  const [apple, pattern, effect = -1] = FEEL[kind];
+  try {
+    if (taptic) apple()?.catch?.(() => {});
+    else if (droid) droid.buzz({ pattern, effect })?.catch?.(() => {});
+    else navigator.vibrate(pattern);
+  } catch {}
 }
 
 /* ---------- State and drawing ---------- */
@@ -568,15 +575,19 @@ let skin = 'party', gold = store.get('gold') === true;
   const p = store.get('skin'), now = season(), ok = SKINS.some(x => x[0] === p?.id) && (p.id !== 'gold' || gold);
   skin = ok && p.season === now ? p.id : now ? 'christmas' : ok && p.id !== 'christmas' ? p.id : 'party';
 }
+// The phone apps show a strip of their own behind the clock and the home bar.
+async function paintPhone(color, light) {
+  // In this order, because on Android SystemBars also puts the app's start-up colour back.
+  try { await native?.SystemBars?.setStyle?.({ style: light ? 'DARK' : 'LIGHT' }); } catch {}
+  try { await native?.Shell?.paint?.({ color }); } catch {}
+}
 function wear(id) {
   skin = id;
-  const [, , colour, light] = SKINS.find(x => x[0] === id), root = document.documentElement, native = window.Capacitor?.Plugins;
+  const [, , colour, light] = SKINS.find(x => x[0] === id), root = document.documentElement;
   if (id === 'party') delete root.dataset.skin; else root.dataset.skin = id;
   const page = getComputedStyle(root).getPropertyValue('--bg').trim() || colour;
   document.querySelector('meta[name=theme-color]').content = page;
-  // The phone apps show a strip of their own colour behind the clock and the home bar.
-  native?.Shell?.paint?.({ color: page })?.catch?.(() => {});
-  native?.SystemBars?.setStyle?.({ style: light || page !== colour ? 'DARK' : 'LIGHT' })?.catch?.(() => {});
+  paintPhone(page, light);
   $('hero').src = id === 'christmas' ? 'icons/hero-christmas.svg' : 'icons/hero.svg';
   $('gift').hidden = id !== 'christmas';
   $('snow').innerHTML = id !== 'christmas' || calm.matches ? '' : Array.from({ length: 34 }, (_, i) => {

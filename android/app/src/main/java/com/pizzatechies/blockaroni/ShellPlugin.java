@@ -1,29 +1,70 @@
 package com.pizzatechies.blockaroni;
 
+import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.view.View;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import org.json.JSONException;
 
-/** Colours the strips around the page (behind the clock and the navigation bar) to match the game's theme. */
+/** What the page can't do itself: colour the strips behind the clock and the navigation bar, and vibrate well. */
 @CapacitorPlugin(name = "Shell")
 public class ShellPlugin extends Plugin {
 
+    private Integer color;
+
     @PluginMethod
     public void paint(PluginCall call) {
-        final int color;
+        final int next;
         try {
-            color = Color.parseColor(call.getString("color", ""));
+            next = Color.parseColor(call.getString("color", ""));
         } catch (IllegalArgumentException e) {
             call.reject("Not a colour");
             return;
         }
         getActivity().runOnUiThread(() -> {
-            getActivity().getWindow().getDecorView().setBackgroundColor(color);
-            ((View) getBridge().getWebView().getParent()).setBackgroundColor(color);
+            color = next;
+            repaint();
             call.resolve();
         });
+    }
+
+    private void repaint() {
+        if (color != null) getActivity().getWindow().getDecorView().setBackgroundColor(color);
+    }
+
+    // Capacitor's SystemBars puts the start-up colour back whenever a setting such as dark mode changes.
+    @Override
+    protected void handleOnConfigurationChanged(Configuration newConfig) {
+        super.handleOnConfigurationChanged(newConfig);
+        View window = getActivity().getWindow().getDecorView();
+        window.post(this::repaint);
+    }
+
+    /** Plays one of Android's own effects where the phone has them, otherwise a pattern of milliseconds on, off, on... */
+    @PluginMethod
+    public void buzz(PluginCall call) throws JSONException {
+        Vibrator vibrator = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+        int effect = call.getInt("effect", -1);
+        if (effect >= 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            vibrator.vibrate(VibrationEffect.createPredefined(effect));
+        } else {
+            JSArray pattern = call.getArray("pattern");
+            long[] timings = new long[pattern.length() + 1]; // the first number is the wait before it starts
+            for (int i = 1; i < timings.length; i++) timings[i] = pattern.getLong(i - 1);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createWaveform(timings, -1));
+            } else {
+                vibrator.vibrate(timings, -1);
+            }
+        }
+        call.resolve();
     }
 }
