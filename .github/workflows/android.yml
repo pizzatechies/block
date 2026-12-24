@@ -51,7 +51,7 @@ jobs:
       - name: Play the app
         run: |
           mkdir -p shots; APP=com.pizzatechies.blockaroni; trap 'adb logcat -d > shots/log.txt' EXIT
-          # tap <text>: finds a button on the screen by what it says
+          # tap <text>: finds a button on the screen by what it says. see <text>: only checks that it is there.
           cat > tap.py <<'PY'
           import re, subprocess as sp, sys, time
           for _ in range(8):
@@ -61,11 +61,13 @@ jobs:
                   if re.search(r'(text|content-desc)="[^"]*' + re.escape(sys.argv[1]), node) and 'WebView' not in node:
                       a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
                       if c > a and d > b:
+                          if len(sys.argv) > 2: sys.exit()
                           sp.run(['adb', 'shell', 'input', 'tap', str((a + c) // 2), str((b + d) // 2)]); time.sleep(2); sys.exit()
               time.sleep(2)
           sys.exit('Not on the screen: ' + sys.argv[1])
           PY
           tap() { python3 tap.py "$1"; }
+          see() { python3 tap.py "$1" only-look; }
           shot() { adb exec-out screencap -p > shots/$1.png; }
           open() { adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep ${1:-8}; adb shell pidof $APP; }
           front() { adb shell dumpsys activity activities | grep -m1 -i resumedActivity | grep $APP; }
@@ -86,7 +88,7 @@ jobs:
           adb shell cmd uimode night yes; sleep 3; shot 4-night-mode; adb shell cmd uimode night no; sleep 1
           adb shell input keyevent BACK; sleep 1
           adb shell cmd connectivity airplane-mode enable; sleep 3
-          open; tap Adventure; shot 5-map-offline; tap 'Play level 1'; shot 6-level-offline
+          open; tap Adventure; shot 5-map-offline; tap 'Play level 1'; see Restart; shot 6-level-offline
           adb shell input keyevent BACK; sleep 1; front; adb shell input keyevent BACK; sleep 1; front
           adb shell cmd connectivity airplane-mode disable; sleep 5
           adb install -r with-key.apk
