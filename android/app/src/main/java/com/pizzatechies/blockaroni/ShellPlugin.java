@@ -6,7 +6,9 @@ import android.graphics.Color;
 import android.os.Build;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
-import android.view.View;
+import android.view.Window;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -19,7 +21,9 @@ import org.json.JSONException;
 public class ShellPlugin extends Plugin {
 
     private Integer color;
+    private boolean light;
 
+    /** `light` says whether text on this colour is light. */
     @PluginMethod
     public void paint(PluginCall call) {
         final int next;
@@ -31,21 +35,26 @@ public class ShellPlugin extends Plugin {
         }
         getActivity().runOnUiThread(() -> {
             color = next;
+            light = call.getBoolean("light", false);
             repaint();
             call.resolve();
         });
     }
 
     private void repaint() {
-        if (color != null) getActivity().getWindow().getDecorView().setBackgroundColor(color);
+        if (color == null) return;
+        Window window = getActivity().getWindow();
+        window.getDecorView().setBackgroundColor(color);
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+        bars.setAppearanceLightStatusBars(!light); // Android calls dark icons "light bars"
+        bars.setAppearanceLightNavigationBars(!light);
     }
 
-    // Capacitor's SystemBars puts the start-up colour back whenever a setting such as dark mode changes.
+    // Capacitor's SystemBars puts its own colours back whenever a setting such as dark mode changes.
     @Override
     protected void handleOnConfigurationChanged(Configuration newConfig) {
         super.handleOnConfigurationChanged(newConfig);
-        View window = getActivity().getWindow().getDecorView();
-        window.post(this::repaint);
+        getActivity().getWindow().getDecorView().post(this::repaint);
     }
 
     /** Plays one of Android's own effects where the phone has them, otherwise a pattern of milliseconds on, off, on... */

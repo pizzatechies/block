@@ -575,19 +575,19 @@ let skin = 'party', gold = store.get('gold') === true;
   const p = store.get('skin'), now = season(), ok = SKINS.some(x => x[0] === p?.id) && (p.id !== 'gold' || gold);
   skin = ok && p.season === now ? p.id : now ? 'christmas' : ok && p.id !== 'christmas' ? p.id : 'party';
 }
-// The phone apps show a strip of their own behind the clock and the home bar.
-async function paintPhone(color, light) {
-  // In this order, because on Android SystemBars also puts the app's start-up colour back.
-  try { await native?.SystemBars?.setStyle?.({ style: light ? 'DARK' : 'LIGHT' }); } catch {}
-  try { await native?.Shell?.paint?.({ color }); } catch {}
+// The phone apps show a strip of their own behind the clock and the home bar, and browsers tint theirs.
+let opening = true; // the splash screen is up, and it is plum whatever the theme
+function paintPhone() {
+  const [, , color, light] = opening ? ['', '', '#3b1031', true] : SKINS.find(x => x[0] === skin);
+  document.querySelector('meta[name=theme-color]').content = color;
+  if (phone === 'ios') native?.SystemBars?.setStyle?.({ style: light ? 'DARK' : 'LIGHT' })?.catch?.(() => {});
+  native?.Shell?.paint?.({ color, light })?.catch?.(() => {});
 }
 function wear(id) {
   skin = id;
-  const [, , colour, light] = SKINS.find(x => x[0] === id), root = document.documentElement;
+  const root = document.documentElement;
   if (id === 'party') delete root.dataset.skin; else root.dataset.skin = id;
-  const page = getComputedStyle(root).getPropertyValue('--bg').trim() || colour;
-  document.querySelector('meta[name=theme-color]').content = page;
-  paintPhone(page, light);
+  paintPhone();
   $('hero').src = id === 'christmas' ? 'icons/hero-christmas.svg' : 'icons/hero.svg';
   $('gift').hidden = id !== 'christmas';
   $('snow').innerHTML = id !== 'christmas' || calm.matches ? '' : Array.from({ length: 34 }, (_, i) => {
@@ -739,7 +739,26 @@ $('menu').onclick = $('maphome').onclick = back;
 
 document.body.classList.toggle('hats', store.get('hats') === true);
 wear(skin); show('home');
-Ads.start(drawRevive);
+
+/* ---------- Splash: the name stacks up, the pizza block lands on it, and the screen parts in eight slices ---------- */
+const splash = $('splash');
+splash.querySelector('svg').innerHTML = Array.from({ length: 8 }, (_, i) => {
+  const [x, y] = ray(i * 45 + 22.5, 170).split(' ');
+  return `<path d="M0 0L${ray(i * 45, 170)}L${ray(i * 45 + 45, 170)}z" style="--dx:${x}px;--dy:${y}px"/>`;
+}).join('');
+// It jumps out of sight for a moment, and at Christmas it comes back with its hat on.
+if (skin === 'christmas') setTimeout(() => splash.querySelector('.opener img').src = 'icons/hero-christmas.svg', calm.matches ? 0 : 750);
+const landing = calm.matches || setTimeout(() => (taptic || droid) && buzz('place'), 1130);
+const curtain = setTimeout(openUp, calm.matches ? 1500 : 2600);
+function openUp() {
+  if (!opening) return;
+  opening = false; clearTimeout(curtain); clearTimeout(landing);
+  splash.classList.add('open'); setTimeout(() => splash.remove(), 600);
+  paintPhone();
+  Ads.start(drawRevive); // it may ask something, so not before the game can be seen
+}
+splash.onclick = openUp;
+addEventListener('keydown', openUp, { once: true });
 
 // Save the web version for offline play. The phone apps already have their files inside them.
 if (/^https?:$/.test(location.protocol) && !window.Capacitor) {

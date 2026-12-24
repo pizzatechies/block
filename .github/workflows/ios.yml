@@ -46,17 +46,21 @@ jobs:
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E '^/.*error:|BUILD|error:' || { tail -60 build.log; exit 1; }
       - name: Open the app in the simulator
         working-directory: ios/App
+        timeout-minutes: 18
         run: |
-          mkdir -p shots
+          mkdir -p shots; set -x
+          # Hosted simulators sometimes hang, so every command has a limit in seconds.
+          limit() { date +%T; perl -e 'alarm shift; exec @ARGV or die' "$@"; }
           APP=build/Build/Products/Debug-iphonesimulator/App.app
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
-          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          limit 60 xcrun simctl boot "$ID"; limit 600 xcrun simctl bootstatus "$ID" -b
           run() {
-            xcrun simctl install "$ID" "$APP"
-            xcrun simctl launch --terminate-running-process --stdout="$PWD/shots/$1.log" --stderr="$PWD/shots/$1.err.log" "$ID" com.pizzatechies.blockaroni
-            sleep 20
-            xcrun simctl io "$ID" screenshot "shots/$1.png"
-            xcrun simctl spawn "$ID" launchctl list | grep com.pizzatechies.blockaroni
+            limit 120 xcrun simctl install "$ID" "$APP"
+            limit 120 xcrun simctl launch --terminate-running-process --stdout="$PWD/shots/$1.log" --stderr="$PWD/shots/$1.err.log" "$ID" com.pizzatechies.blockaroni
+            for i in 1 2 3; do limit 30 xcrun simctl io "$ID" screenshot "shots/$1-opening-$i.png"; done
+            sleep 18
+            limit 60 xcrun simctl io "$ID" screenshot "shots/$1.png"
+            limit 60 xcrun simctl spawn "$ID" launchctl list | grep com.pizzatechies.blockaroni
           }
           run 1-home
           # The simulator can't be tapped from here, so this copy plays by itself and reports on the plugins.

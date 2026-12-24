@@ -9,11 +9,8 @@ class GameViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0x8F / 255, green: 0x24 / 255, blue: 0x33 / 255, alpha: 1)
-                : UIColor(red: 0xFF / 255, green: 0x6A / 255, blue: 0x55 / 255, alpha: 1)
-        }
+        // The splash screen's colour. ShellPlugin changes it to the theme's.
+        view.backgroundColor = UIColor(red: 0x3B / 255, green: 0x10 / 255, blue: 0x31 / 255, alpha: 1)
 
         addChild(page)
         let game: UIView = page.view

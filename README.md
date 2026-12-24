@@ -14,7 +14,7 @@ One game, two ways to play it, both in portrait and both working offline:
 ## Files
 
 - `www/engine.js`: the rules and the levels, with no browser code
-- `www/game.js`: drawing, input, sound, vibration, themes and easter eggs
+- `www/game.js`: splash screen, drawing, input, sound, vibration, themes and easter eggs
 - `www/ads.js`, `www/ads-config.js`: when ads show, and your LevelPlay IDs
 - `www/sw.js`: offline play for the web page
 - `android/app/src/main/java/com/pizzatechies/blockaroni/`, `ios/App/App/`: the two apps. `LevelPlayPlugin` connects the game to the LevelPlay SDK, and `ShellPlugin` colours the strip behind the clock to match the theme
