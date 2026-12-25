@@ -107,6 +107,9 @@ jobs:
             grep -aqE 'splash over, ([6-9][0-9]|[0-9]{3,}) frames' "shots/$1.log" || { echo "::error::$1 did not get past its splash, or draws nothing"; exit 1; }
             ! grep -aq 'PAGE.*ERROR' "shots/$1.log"
           }
+          # The simulator plays without the real ad IDs, so it never asks for real ads.
+          sed -i '' "s/appKey: '[^']*'/appKey: ''/; s/rewarded: '[^']*'/rewarded: ''/" "$APP/public/ads-config.js"
+          ! grep -E "(appKey|rewarded): '[^']" "$APP/public/ads-config.js"
           run 1-home
           # The simulator can't be tapped from here, so this copy plays by itself and reports on the plugins.
           cp "$APP/public/index.html" index.bak

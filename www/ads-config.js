@@ -12,7 +12,7 @@ window.AD_CONFIG = {
     appKey: '2af64965d',
     banner: '',
     interstitial: '',
-    rewarded: '',
+    rewarded: 'dhlylizazcp1z7ds',
   },
   privacyUrl: '',      // your privacy policy, linked from the ad choices box (Google Play requires one)
   childDirected: false, // true if the game is aimed at children: turns personalised ads off for everyone

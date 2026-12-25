@@ -45,6 +45,9 @@ jobs:
           printf 'storeFile=/tmp/ci.jks\nstorePassword=throwaway\nkeyAlias=ci\nkeyPassword=throwaway\n' > android/keystore.properties
           OUT=android/app/build/outputs/apk/release/app-release.apk
           npx cap sync android
+          (cd android && ./gradlew -q assembleRelease) && cp $OUT real.apk
+          # The test phone plays without the real ad IDs, so it never asks for real ads.
+          sed -i "s/appKey: '[^']*'/appKey: ''/; s/rewarded: '[^']*'/rewarded: ''/" android/app/src/main/assets/public/ads-config.js
           (cd android && ./gradlew -q assembleRelease) && cp $OUT plain.apk
           sed -i "s/appKey: '[^']*'/appKey: 'dummy123'/; s/banner: ''/banner: 'b1'/; s/interstitial: ''/interstitial: 'i1'/; s/rewarded: '[^']*'/rewarded: 'r1'/" android/app/src/main/assets/public/ads-config.js
           (cd android && ./gradlew -q assembleRelease) && cp $OUT with-key.apk
@@ -102,6 +105,15 @@ jobs:
           adb logcat -d > shots/log.txt
           # Only our own app counts: uiautomator, which finds the buttons, sometimes crashes itself.
           ! grep -E "Process: $APP|ANR in $APP|Fatal signal.*pizzatechies" shots/log.txt
+      # One start with the real IDs, to see whether LevelPlay accepts them. Only when the commit message asks for it.
+      - name: Try the real ad IDs
+        if: contains(github.event.head_commit.message, '[try real ad IDs]')
+        run: |
+          APP=com.pizzatechies.blockaroni; adb install -r real.apk; adb logcat -c
+          adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep 40
+          adb exec-out screencap -p > shots/10-real-ids.png; adb logcat -d > shots/log-real-ids.txt; adb shell pidof $APP
+          grep -iE 'LevelPlay|ironSource|UnityAds' shots/log-real-ids.txt | cut -c1-300 | head -60 || true
+          ! grep 'LevelPlayPlugin: Init failed' shots/log-real-ids.txt
       - uses: actions/upload-artifact@v5
         if: always()
         with:
