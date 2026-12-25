@@ -72,6 +72,17 @@ jobs:
           limit 60 xcrun simctl boot "$ID"; limit 600 xcrun simctl bootstatus "$ID" -b > /dev/null
           # The first screenshot after starting up can take minutes, so take one before it matters.
           sleep 30; limit 240 xcrun simctl io "$ID" screenshot shots/0-ready.png || true
+          # A cold simulator can take minutes to draw its first web page. Safari goes first, with a page that is not ours,
+          # so a stall there is the simulator's and not the game's. The page reports its frames to a server on this Mac.
+          mkdir -p plain
+          echo '<h1 id="n">0</h1><script>let f = 0; const r = () => { n.textContent = ++f; requestAnimationFrame(r); }; requestAnimationFrame(r); setInterval(() => fetch("/beat?ms=" + Math.round(performance.now()) + "&frames=" + f), 1000)</script>' > plain/index.html
+          python3 -m http.server 8300 -d plain > /dev/null 2> shots/0-safari.log &
+          SERVER=$!
+          limit 60 xcrun simctl openurl "$ID" http://localhost:8300/ || true
+          for i in $(seq 180); do grep -qE 'frames=[0-9]{3}' shots/0-safari.log && break; sleep 1; done
+          limit 120 xcrun simctl io "$ID" screenshot shots/0-safari.png || true
+          sed -n 's/.*beat?\(.*\) HTTP.*/SAFARI \1/p' shots/0-safari.log | sed -n '1,12p;$p'
+          limit 30 xcrun simctl terminate "$ID" com.apple.mobilesafari || true; kill $SERVER
           # The page reports twice a second how far its splash is. Only this copy does.
           python3 - "$APP/public/index.html" <<'PY'
           import sys
@@ -88,11 +99,12 @@ jobs:
             limit 120 xcrun simctl install "$ID" "$APP"
             limit 120 xcrun simctl launch --terminate-running-process --stdout="$PWD/shots/$1.log" --stderr="$PWD/shots/$1.err.log" "$ID" com.pizzatechies.blockaroni
             for i in 1 2 3; do limit 60 xcrun simctl io "$ID" screenshot "shots/$1-opening-$i.png" || true; done
-            for i in $(seq 40); do grep -aq 'splash over' "shots/$1.log" && break; sleep 1; done
+            # The splash has to end, and the page has to be drawing: 60 frames or more.
+            for i in $(seq 90); do grep -aqE 'splash over, ([6-9][0-9]|[0-9]{3,}) frames' "shots/$1.log" && break; sleep 1; done
             limit 180 xcrun simctl io "$ID" screenshot "shots/$1.png"
             limit 60 xcrun simctl spawn "$ID" launchctl list | grep com.pizzatechies.blockaroni
             grep -a PAGE "shots/$1.log" | grep -aE 'ERROR|over' | head -3
-            grep -aq 'splash over' "shots/$1.log" || { echo "::error::The splash of $1 never ended"; exit 1; }
+            grep -aqE 'splash over, ([6-9][0-9]|[0-9]{3,}) frames' "shots/$1.log" || { echo "::error::$1 did not get past its splash, or draws nothing"; exit 1; }
             ! grep -aq 'PAGE.*ERROR' "shots/$1.log"
           }
           run 1-home
