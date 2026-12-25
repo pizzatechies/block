@@ -140,7 +140,7 @@ jobs:
           limit 60 xcrun simctl io "$ID" screenshot shots/5-start-over-done.png || true
           grep -a 'PAGE start over: had a level true, now false' shots/5-start-over.log
           cp index.bak "$APP/public/index.html"
-          sed "s/appKey: ''/appKey: 'dummy123'/; s/banner: ''/banner: 'b1'/; s/interstitial: ''/interstitial: 'i1'/; s/rewarded: ''/rewarded: 'r1'/" config.bak > "$APP/public/ads-config.js"
+          sed "s/appKey: '[^']*'/appKey: 'dummy123'/; s/banner: ''/banner: 'b1'/; s/interstitial: ''/interstitial: 'i1'/; s/rewarded: '[^']*'/rewarded: 'r1'/" config.bak > "$APP/public/ads-config.js"
           run 6-with-ad-key; run 7-with-ad-key
           sleep 8; limit 60 xcrun simctl io "$ID" screenshot shots/7-with-ad-key-later.png
       - uses: actions/upload-artifact@v5

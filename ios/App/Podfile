@@ -18,6 +18,7 @@ target 'App' do
   capacitor_pods
   # Unity LevelPlay. Add the network adapters you turn on in the dashboard next to it.
   pod 'IronSourceSDK', '9.8.0.0'
+  pod 'IronSourceUnityAdsAdapter', '5.14.0.0' # brings the Unity Ads SDK with it
 end
 
 post_install do |installer|

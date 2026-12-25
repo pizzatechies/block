@@ -1,15 +1,15 @@
 // Paste your IDs from the LevelPlay dashboard here. They are not secrets: every app ships them.
-// With an empty appKey the app runs normally and shows no ads.
+// Without an app key and at least one ad unit ID, the app runs normally and shows no ads.
 // Banner and full-screen ads are left empty on purpose: Blockaroni only shows the ad a player asks for.
 window.AD_CONFIG = {
   android: {             // LevelPlay treats Android and iPhone as two apps, each with its own IDs
-    appKey: '',
+    appKey: '2af6376b5',
     banner: '',        // ad unit IDs
     interstitial: '',
     rewarded: '',
   },
   ios: {
-    appKey: '',
+    appKey: '2af64965d',
     banner: '',
     interstitial: '',
     rewarded: '',

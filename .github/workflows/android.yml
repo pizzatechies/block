@@ -46,7 +46,7 @@ jobs:
           OUT=android/app/build/outputs/apk/release/app-release.apk
           npx cap sync android
           (cd android && ./gradlew -q assembleRelease) && cp $OUT plain.apk
-          sed -i "s/appKey: ''/appKey: 'dummy123'/; s/banner: ''/banner: 'b1'/; s/interstitial: ''/interstitial: 'i1'/; s/rewarded: ''/rewarded: 'r1'/" android/app/src/main/assets/public/ads-config.js
+          sed -i "s/appKey: '[^']*'/appKey: 'dummy123'/; s/banner: ''/banner: 'b1'/; s/interstitial: ''/interstitial: 'i1'/; s/rewarded: '[^']*'/rewarded: 'r1'/" android/app/src/main/assets/public/ads-config.js
           (cd android && ./gradlew -q assembleRelease) && cp $OUT with-key.apk
       - name: Play the app
         run: |

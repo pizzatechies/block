@@ -5,7 +5,7 @@
 const Ads = (() => {
   const platform = window.Capacitor?.getPlatform?.(), plugin = window.Capacitor?.Plugins?.LevelPlay;
   const config = window.AD_CONFIG || {}, ids = config[platform] || config.android || {};
-  const native = Boolean(plugin && ids.appKey), preview = !native && Boolean(config.preview);
+  const native = Boolean(plugin && ids.appKey && (ids.rewarded || ids.interstitial || ids.banner)), preview = !native && Boolean(config.preview);
   const root = document.documentElement;
   let rewardReady = false, onChange = () => {}, finished = 0, lastAd = 0;
 
