@@ -81,9 +81,10 @@
     return out;
   }
 
-  function newGame(rng = Math.random) {
+  // A Classic game starts with five shapes already on the board, or on an empty one when `empty`.
+  function newGame(rng = Math.random, empty = false) {
     let board = emptyBoard();
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (empty ? 0 : 5); i++) {
       const [p] = deal(board, rng), s = spots(board, p.shape);
       const res = place(board, p, ...s[Math.floor(rng() * s.length)]);
       if (!res.lines) board = res.board;

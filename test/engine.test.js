@@ -176,3 +176,11 @@ test('a snowman needs three whites standing, built from more than one piece', ()
   assert.equal(run([[7, 1], [7, 2]], { shape: DOT, color: white }, 7, 3), false, 'lying down');
   assert.equal(run([], { shape: shapeOf([[0, 0], [1, 0], [2, 0]]), color: white }, 0, 0), false, 'one piece');
 });
+
+test('a Classic game can start on an empty board', () => {
+  const s = E.newGame(rngFrom(3), true);
+  assert.ok(E.validState(s));
+  assert.ok(s.board.every(v => v === -1));
+  assert.equal(s.pieces.filter(Boolean).length, 3);
+  assert.ok(E.newGame(rngFrom(3)).board.some(v => v !== -1), 'the usual start still has shapes on it');
+});

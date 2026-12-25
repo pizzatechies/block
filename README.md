@@ -3,7 +3,7 @@
 A block puzzle in the style of Block Blast, by Pizza Technologies. Drag three shapes at a time onto an 8×8 board, and fill rows or columns to clear them. Clear again within three moves to keep a streak. The game ends when none of your shapes fit.
 
 - **Adventure**: 48 levels, set out as six pizzas of eight slices. Collect toppings by clearing the lines they sit in, clear a number of lines, or reach a score.
-- **Classic**: endless. It just goes.
+- **Classic**: endless. New games take turns: one starts on an empty board, the next with a few shapes already on it.
 - **Themes**: Party, Christmas, Seaside, Midnight and a hidden one. Christmas puts itself on from 1 December to 6 January, unless the player picks another.
 - **Start over**: the button on the home screen erases levels, scores, unfinished games and found secrets, after asking. Settings stay.
 

@@ -422,7 +422,13 @@ function begin(next) {
   drop(); state = next; poked = -1; choirAt = 0;
   save(); show('play'); tune([330, 440, 523], .08);
 }
-const restart = () => begin(state.level ? E.newLevel(state.level) : E.newGame());
+// New Classic games take turns: one on an empty board, the next with shapes already on it. The turn is kept between visits.
+function classic() {
+  const empty = store.get('empty') !== false;
+  store.set('empty', !empty);
+  return E.newGame(Math.random, empty);
+}
+const restart = () => begin(state.level ? E.newLevel(state.level) : classic());
 
 /* ---------- Holding a piece, by pointer or by keyboard ---------- */
 let held = null; // { slot, piece, el, id?, lift, target, keys? }
@@ -713,7 +719,7 @@ $('start').onclick = () => {
   if (going?.level === picked && !going.over && !going.won) { state = going; poked = -1; show('play'); } else begin(E.newLevel(picked));
 };
 $('adventure').onclick = () => { picked = Math.min(done + 1, E.LEVELS); show('map'); };
-$('classic').onclick = () => { state = saved('game') || E.newGame(); poked = -1; save(); show('play'); };
+$('classic').onclick = () => { state = saved('game') || classic(); poked = -1; save(); show('play'); };
 $('sound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); drawHome(); tone(523); };
 $('buzz').onclick = () => { buzzOn = !buzzOn; store.set('buzz', buzzOn); drawHome(); buzz('clear'); };
 
@@ -733,7 +739,7 @@ $('wipe').onclick = () => {
 };
 $('sure').onclose = () => {
   if ($('sure').returnValue !== 'erase') return;
-  ['game', 'level', 'best', 'done', 'guests', 'gold', 'hats'].forEach(store.drop);
+  ['game', 'level', 'best', 'done', 'guests', 'gold', 'hats', 'empty'].forEach(store.drop);
   state = E.newGame(); best = done = rings = shakes = 0; found = []; gold = fresh = false; picked = 1;
   document.body.classList.remove('hats', 'disco');
   if (skin === 'gold') { store.drop('skin'); skin = season() ? 'christmas' : 'party'; } // locked again
