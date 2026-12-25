@@ -43,7 +43,7 @@ public class MainActivity extends BridgeActivity {
         picture.addView(logo, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
         cover = picture;
         addContentView(cover, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        cover.postDelayed(this::uncover, 6000); // in case the page never says so
+        cover.postDelayed(this::uncover, 20000); // in case the page never says so. A slow phone's first start can take over 10 s.
     }
 
     void uncover() {

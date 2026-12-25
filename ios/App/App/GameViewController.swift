@@ -40,8 +40,8 @@ class GameViewController: UIViewController {
             logo.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
             logo.centerYAnchor.constraint(equalTo: safe.centerYAnchor)
         ])
-        // In case the page never says so.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.uncover() }
+        // In case the page never says so. A slow phone's first start can take over 10 seconds.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in self?.uncover() }
     }
 
     func uncover() {

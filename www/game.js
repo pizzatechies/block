@@ -748,7 +748,10 @@ splash.querySelector('svg').innerHTML = Array.from({ length: 8 }, (_, i) => {
 }).join('');
 let cues = [];
 const cue = (f, ms) => cues.push(setTimeout(f, ms));
+let raised = false;
 function raise() {
+  if (raised) return;
+  raised = true;
   native?.Shell?.ready?.()?.catch?.(() => {}); // the phone's own launch picture can go
   if (!opening) return;
   splash.classList.add('go');
@@ -758,7 +761,7 @@ function raise() {
 if (skin === 'christmas') splash.querySelector('.opener img').src = 'icons/hero-christmas.svg';
 // Not before the logo is on the screen, which can take a slow phone seconds. A logo that never loads must not stop the game.
 Promise.race([splash.querySelector('.maker').decode().catch(() => {}), new Promise(late => setTimeout(late, 3000))])
-  .then(() => requestAnimationFrame(() => requestAnimationFrame(raise)));
+  .then(() => { requestAnimationFrame(() => requestAnimationFrame(raise)); setTimeout(raise, 1500); }); // phones may hold frames back
 function openUp() {
   if (!opening) return;
   opening = false; cues.forEach(clearTimeout);
