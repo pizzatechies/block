@@ -6,7 +6,7 @@ window.AD_CONFIG = {
     appKey: '2af6376b5',
     banner: '',        // ad unit IDs
     interstitial: '',
-    rewarded: '',
+    rewarded: 'fztt0g4mwftmwkb7',
   },
   ios: {
     appKey: '2af64965d',
