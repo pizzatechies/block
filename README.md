@@ -59,7 +59,7 @@ Offline, or with no IDs set, no ads show and the game plays as normal. Add `?ads
 
 Before publishing:
 
-- Put a privacy policy online and set `privacyUrl`. Google Play requires one, plus the Data safety form with advertising ID declared.
+- Add a contact email to the draft privacy policy in `PRIVACY.md`, put it online and set `privacyUrl`. Google Play requires one, plus the Data safety form with advertising ID declared.
 - The app asks once whether ads may be personalised, and sends the answer to LevelPlay. On iPhone this is Apple's own tracking prompt. For Google ads in the EEA, UK and Switzerland you also need a Google-certified consent tool.
 - If the game is aimed at children, set `childDirected: true` and remove the `AD_ID` permission from `AndroidManifest.xml`. Google Play's Families rules then apply.
 
