@@ -1,7 +1,5 @@
 # Blockaroni privacy policy
 
-> **Draft.** This policy takes effect once a contact email is added under "Contact us".
-
 Last updated: 25 December 2026
 
 Blockaroni is a block puzzle game by Pizza Technologies ("we", "us"). This policy covers the Android and iPhone versions of the game.
@@ -70,5 +68,4 @@ If the game starts handling information differently, we'll update this page and 
 
 ## Contact us
 
-Pizza Technologies
-Email: **[contact email to be added]**
+Pizza Technologies, [pizzatechnologies254@gmail.com](mailto:pizzatechnologies254@gmail.com)
