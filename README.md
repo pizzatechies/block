@@ -44,15 +44,15 @@ On a Mac with Xcode 26 and CocoaPods, run `npm install` and `npx cap sync ios`, 
 
 ## Turn on ads
 
-1. In the LevelPlay dashboard, add an Android app and an iOS app, both named `com.pizzatechies.blockaroni`. In each, create a banner, an interstitial and a rewarded ad unit.
-2. Paste each app's key and its three ad unit IDs into `www/ads-config.js`.
+1. In the LevelPlay dashboard, add an Android app and an iOS app, both named `com.pizzatechies.blockaroni`. In each, create a rewarded ad unit. Blockaroni only shows ads the player asks for.
+2. Paste each app's key and its rewarded ad unit ID into `www/ads-config.js`. Leave `banner` and `interstitial` empty: an ad type with no ID never shows.
 3. Set `testSuite: true` to check them in LevelPlay's test screen, then set it back to `false`.
 4. For each extra ad network you enable, add the adapter lines the dashboard gives you to `android/app/build.gradle` and `ios/App/Podfile`, and its SKAdNetwork IDs to `ios/App/App/Info.plist`.
 
 | Ad | When it shows |
 | --- | --- |
-| Banner | Under the game, which shrinks to make room, so it never covers anything |
-| Full screen | When moving on from every second finished game or level, at least two minutes apart |
+| Banner (off) | Under the game, which shrinks to make room, so it never covers anything |
+| Full screen (off) | When moving on from every second finished game or level, at least two minutes apart |
 | Reward | Only if the player taps "Watch an ad to keep playing": clears three rows, once per game or level |
 
 Offline, or with no IDs set, no ads show and the game plays as normal. Add `?ads=preview` to the web address to see placeholders.

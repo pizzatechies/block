@@ -1,9 +1,10 @@
 // Ads. In the apps these come from Unity LevelPlay (LevelPlayPlugin.java and .swift).
 // LevelPlay has no web SDK, so browsers get none, except placeholders in preview mode.
 // The game only sees: start, canReward, between, reward.
+// A kind of ad with no ID never shows, so with only a reward ID, players see an ad only when they ask for one.
 const Ads = (() => {
   const platform = window.Capacitor?.getPlatform?.(), plugin = window.Capacitor?.Plugins?.LevelPlay;
-  const config = window.AD_CONFIG || {}, ids = config[platform] || {};
+  const config = window.AD_CONFIG || {}, ids = config[platform] || config.android || {};
   const native = Boolean(plugin && ids.appKey), preview = !native && Boolean(config.preview);
   const root = document.documentElement;
   let rewardReady = false, onChange = () => {}, finished = 0, lastAd = 0;
@@ -57,11 +58,12 @@ const Ads = (() => {
 
   /* ---------- Placeholders ---------- */
   function startPreview() {
+    rewardReady = true;
+    if (!ids.banner) return;
     root.classList.add('has-banner');
     const el = document.createElement('div');
     el.id = 'banner'; el.textContent = 'Banner ad goes here';
     document.body.append(el);
-    rewardReady = true;
   }
   const placeholder = (title, seconds) => new Promise(done => {
     const el = dialog(`<h2>${title}</h2><p>This is a placeholder. In the phone app, a LevelPlay ad fills the screen here.</p><button disabled></button>`);
@@ -86,7 +88,7 @@ const Ads = (() => {
     canReward: () => rewardReady,
     // Call when a finished game is about to restart. Resolves when it is time to play.
     async between() {
-      if (++finished < (config.everyGames || 2)) return;
+      if (!ids.interstitial || ++finished < (config.everyGames || 2)) return;
       if (preview) { finished = 0; return placeholder('Full-screen ad', 3); }
       if (!native || Date.now() - lastAd < (config.minGapSeconds ?? 120) * 1000) return;
       const { shown } = await plugin.showInterstitial().catch(() => ({ shown: false }));
