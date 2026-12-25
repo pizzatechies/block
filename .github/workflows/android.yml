@@ -19,7 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      IMAGE: system-images;android-34;default;x86_64
+      # Ad networks rarely answer a phone without Google Play services, so trying the real IDs needs an image with them.
+      IMAGE: system-images;android-34;${{ contains(github.event.head_commit.message, '[try real ad IDs]') && 'google_apis' || 'default' }};x86_64
       ANDROID_AVD_HOME: /home/runner/avd
     steps:
       - uses: actions/checkout@v5
@@ -44,8 +45,11 @@ jobs:
           keytool -genkeypair -keystore /tmp/ci.jks -storetype PKCS12 -alias ci -keyalg RSA -keysize 2048 -dname CN=ci -storepass throwaway
           printf 'storeFile=/tmp/ci.jks\nstorePassword=throwaway\nkeyAlias=ci\nkeyPassword=throwaway\n' > android/keystore.properties
           OUT=android/app/build/outputs/apk/release/app-release.apk
-          npx cap sync android
+          npx cap sync android; WEB=android/app/src/main/assets/public
+          # Only for trying the real ad IDs: opens on a lost game, where the ad button shows once an ad is ready.
+          cp $WEB/game.js /tmp/game.js; sed -i "\$i localStorage.setItem('blockparty-adconsent', 'true'); state.over = true; state.score = 10; show('play');" $WEB/game.js
           (cd android && ./gradlew -q assembleRelease) && cp $OUT real.apk
+          cp /tmp/game.js $WEB/game.js
           # The test phone plays without the real ad IDs, so it never asks for real ads.
           sed -i "s/appKey: '[^']*'/appKey: ''/; s/rewarded: '[^']*'/rewarded: ''/" android/app/src/main/assets/public/ads-config.js
           (cd android && ./gradlew -q assembleRelease) && cp $OUT plain.apk
@@ -105,15 +109,17 @@ jobs:
           adb logcat -d > shots/log.txt
           # Only our own app counts: uiautomator, which finds the buttons, sometimes crashes itself.
           ! grep -E "Process: $APP|ANR in $APP|Fatal signal.*pizzatechies" shots/log.txt
-      # One start with the real IDs, to see whether LevelPlay accepts them. Only when the commit message asks for it.
+      # Asks for an ad with the real IDs, but never watches it. Only when the commit message asks for it.
       - name: Try the real ad IDs
         if: contains(github.event.head_commit.message, '[try real ad IDs]')
         run: |
-          APP=com.pizzatechies.blockaroni; adb install -r real.apk; adb logcat -c
-          adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep 40
-          adb exec-out screencap -p > shots/10-real-ids.png; adb logcat -d > shots/log-real-ids.txt; adb shell pidof $APP
-          grep -iE 'LevelPlay|ironSource|UnityAds' shots/log-real-ids.txt | cut -c1-300 | head -60 || true
-          ! grep 'LevelPlayPlugin: Init failed' shots/log-real-ids.txt
+          APP=com.pizzatechies.blockaroni; trap 'adb exec-out screencap -p > shots/10-real-ids.png; adb logcat -d > shots/log-real-ids.txt' EXIT
+          adb install -r real.apk; adb logcat -c; adb shell am force-stop $APP
+          # The answer about ads is read at the start, so the second start is the one that counts.
+          adb shell am start -W -n $APP/.MainActivity; sleep 8; adb shell am force-stop $APP; adb logcat -c
+          adb shell am start -W -n $APP/.MainActivity; sleep 60; adb shell pidof $APP
+          adb logcat -d | grep -iE 'LevelPlay|ironSource|UnityAds' | cut -c1-300 | head -80 || true
+          python3 tap.py 'Watch an ad' only-look
       - uses: actions/upload-artifact@v5
         if: always()
         with:
