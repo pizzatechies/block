@@ -109,7 +109,7 @@ jobs:
           }
           # The simulator plays without the real ad IDs, so it never asks for real ads.
           sed -i '' "s/appKey: '[^']*'/appKey: ''/; s/rewarded: '[^']*'/rewarded: ''/" "$APP/public/ads-config.js"
-          ! grep -E "(appKey|rewarded): '[^']" "$APP/public/ads-config.js"
+          if grep -E "(appKey|rewarded): '[^']" "$APP/public/ads-config.js"; then exit 1; fi
           run 1-home
           # The simulator can't be tapped from here, so this copy plays by itself and reports on the plugins.
           cp "$APP/public/index.html" index.bak
