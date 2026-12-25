@@ -7,6 +7,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('blockparty-' + k)); } catch { return null; } },
   set(k, v) { try { localStorage.setItem('blockparty-' + k, JSON.stringify(v)); } catch {} },
+  drop(k) { try { localStorage.removeItem('blockparty-' + k); } catch {} },
 };
 
 /* ---------- Characters: one face per colour ---------- */
@@ -715,6 +716,31 @@ $('adventure').onclick = () => { picked = Math.min(done + 1, E.LEVELS); show('ma
 $('classic').onclick = () => { state = saved('game') || E.newGame(); poked = -1; save(); show('play'); };
 $('sound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); drawHome(); tone(523); };
 $('buzz').onclick = () => { buzzOn = !buzzOn; store.set('buzz', buzzOn); drawHome(); buzz('clear'); };
+
+/* Starting over erases what was played and found. Sound, vibration, theme and ad choices are settings, so they stay. */
+const unfinished = g => Boolean(g?.score && !g.over && !g.won);
+$('wipe').onclick = () => {
+  const games = ['game', 'level'].filter(k => unfinished(saved(k))).length, secrets = found.length + gold;
+  const loss = [done && `${done} finished level${done > 1 ? 's' : ''}`, best && `your best score of ${best.toLocaleString()}`,
+    games && `your unfinished game${games > 1 ? 's' : ''}`, secrets && `${secrets} secret${secrets > 1 ? 's' : ''} you found`].filter(Boolean);
+  if (!loss.length) { buzz('no'); return toast('This is a fresh start already.'); }
+  const last = loss.pop();
+  $('loss').textContent = `You’ll lose ${loss.length ? `${loss.join(', ')} and ${last}` : last}. You can’t undo this.`;
+  // A double tap on Start over must not land on Erase, and Escape must not repeat an earlier answer.
+  $('erase').disabled = true; setTimeout(() => $('erase').disabled = false, 600);
+  $('sure').returnValue = '';
+  $('sure').showModal(); buzz('no');
+};
+$('sure').onclose = () => {
+  if ($('sure').returnValue !== 'erase') return;
+  ['game', 'level', 'best', 'done', 'guests', 'gold', 'hats'].forEach(store.drop);
+  state = E.newGame(); best = done = rings = shakes = 0; found = []; gold = fresh = false; picked = 1;
+  document.body.classList.remove('hats', 'disco');
+  if (skin === 'gold') { store.drop('skin'); skin = season() ? 'christmas' : 'party'; } // locked again
+  wear(skin); drawHome();
+  tune([523, 392, 262, 392, 523], .1); buzz('big'); toast('All clear. Level 1 is waiting.');
+  if (!calm.matches) $('hero').animate([{ transform: 'scale(0) rotate(-40deg)' }, { transform: 'scale(1.1) rotate(5deg)', offset: .7 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
+};
 
 /* Views. One history entry is kept above home, so that the phone's back button goes up a level. */
 let guarded = false;

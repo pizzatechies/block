@@ -5,6 +5,7 @@ A block puzzle in the style of Block Blast, by Pizza Technologies. Drag three sh
 - **Adventure**: 48 levels, set out as six pizzas of eight slices. Collect toppings by clearing the lines they sit in, clear a number of lines, or reach a score.
 - **Classic**: endless. It just goes.
 - **Themes**: Party, Christmas, Seaside, Midnight and a hidden one. Christmas puts itself on from 1 December to 6 January, unless the player picks another.
+- **Start over**: the button on the home screen erases levels, scores, unfinished games and found secrets, after asking. Settings stay.
 
 One game, two ways to play it, both in portrait and both working offline:
 

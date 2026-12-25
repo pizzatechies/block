@@ -126,9 +126,23 @@ jobs:
           cp index.bak "$APP/public/index.html"
           # A start with a saved level once stayed on the splash, so try that a few times. The last ones have an ad key.
           run 3-saved-level; run 4-saved-level
+          # Starting over erases the saved level, and it stays gone.
+          cat >> "$APP/public/index.html" <<'JS'
+          <script>setTimeout(() => {
+            const had = Boolean(localStorage.getItem('blockparty-level'));
+            document.getElementById('sure').returnValue = ''; document.getElementById('sure').showModal();
+            setTimeout(() => document.getElementById('erase').click(), 5000);
+            setTimeout(() => console.log('PAGE start over: had a level ' + had + ', now ' + Boolean(localStorage.getItem('blockparty-level'))), 7000);
+          }, 6000)</script>
+          JS
+          run 5-start-over
+          for i in $(seq 30); do grep -aq 'PAGE start over' shots/5-start-over.log && break; sleep 1; done
+          limit 60 xcrun simctl io "$ID" screenshot shots/5-start-over-done.png || true
+          grep -a 'PAGE start over: had a level true, now false' shots/5-start-over.log
+          cp index.bak "$APP/public/index.html"
           sed "s/appKey: ''/appKey: 'dummy123'/; s/banner: ''/banner: 'b1'/; s/interstitial: ''/interstitial: 'i1'/; s/rewarded: ''/rewarded: 'r1'/" config.bak > "$APP/public/ads-config.js"
-          run 5-with-ad-key; run 6-with-ad-key
-          sleep 8; limit 60 xcrun simctl io "$ID" screenshot shots/6-with-ad-key-later.png
+          run 6-with-ad-key; run 7-with-ad-key
+          sleep 8; limit 60 xcrun simctl io "$ID" screenshot shots/7-with-ad-key-later.png
       - uses: actions/upload-artifact@v5
         if: always()
         with:

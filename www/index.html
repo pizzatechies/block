@@ -33,6 +33,7 @@
     <button id="sound" aria-pressed="true">Sound on</button>
     <button id="buzz" aria-pressed="true" hidden>Vibration on</button>
     <button id="adchoices" hidden>Ad choices</button>
+    <button id="wipe">Start over</button>
   </div>
   <div id="skins" role="group" aria-label="Colour theme"></div>
   <button id="by"><img src="icons/pizza-technologies.png" alt=""><span>Powered by<b>Pizza Technologies</b></span></button>
@@ -86,6 +87,11 @@
     <ul id="latelist"></ul>
   </div>
   <form method="dialog"><button>Back to the party</button></form>
+</dialog>
+<dialog id="sure" aria-labelledby="sh" aria-describedby="loss">
+  <h2 id="sh">Start from scratch?</h2>
+  <p id="loss"></p>
+  <form method="dialog" class="pair"><button>Keep my progress</button><button id="erase" class="risky" value="erase">Erase and start over</button></form>
 </dialog>
 <script src="engine.js"></script>
 <script src="ads-config.js"></script>

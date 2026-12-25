@@ -95,6 +95,10 @@ jobs:
           open; shot 7-ad-question
           # The answer starts LevelPlay, which turns the made-up key down. The game must carry on.
           tap 'No thanks'; sleep 15; shot 8-ads-started; adb shell pidof $APP; adb logcat -d | grep LevelPlayPlugin
+          # Starting over: it asks first, erases the unfinished game, and nothing is back after a restart.
+          see 'Keep going'; tap 'Start over'; shot 9-start-over; tap 'Keep my progress'; see 'Keep going'
+          tap 'Start over'; tap 'Erase and start over'; see 'It just goes'; shot 9-started-over
+          open; see 'It just goes'; shot 9-still-empty
           adb logcat -d > shots/log.txt
           # Only our own app counts: uiautomator, which finds the buttons, sometimes crashes itself.
           ! grep -E "Process: $APP|ANR in $APP|Fatal signal.*pizzatechies" shots/log.txt
