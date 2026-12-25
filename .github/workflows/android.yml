@@ -21,6 +21,7 @@ jobs:
     env:
       # Ad networks rarely answer a phone without Google Play services, so trying the real IDs needs an image with them.
       IMAGE: system-images;android-34;${{ contains(github.event.head_commit.message, '[try real ad IDs]') && 'google_apis' || 'default' }};x86_64
+      REAL_IDS: ${{ contains(github.event.head_commit.message, '[try real ad IDs]') }}
       ANDROID_AVD_HOME: /home/runner/avd
     steps:
       - uses: actions/checkout@v5
@@ -49,15 +50,15 @@ jobs:
           # Only for trying the real ad IDs: opens on a lost game, where the ad button shows once an ad is ready.
           cp $WEB/game.js /tmp/game.js; sed -i "\$i localStorage.setItem('blockparty-adconsent', 'true'); state.over = true; state.score = 10; show('play');" $WEB/game.js
           (cd android && ./gradlew -q assembleRelease) && cp $OUT real.apk
-          cp /tmp/game.js $WEB/game.js
+          cp /tmp/game.js $WEB/game.js; if $REAL_IDS; then exit; fi
           # The test phone plays without the real ad IDs, so it never asks for real ads.
           sed -i "s/appKey: '[^']*'/appKey: ''/; s/rewarded: '[^']*'/rewarded: ''/" android/app/src/main/assets/public/ads-config.js
           (cd android && ./gradlew -q assembleRelease) && cp $OUT plain.apk
           sed -i "s/appKey: '[^']*'/appKey: 'dummy123'/; s/banner: ''/banner: 'b1'/; s/interstitial: ''/interstitial: 'i1'/; s/rewarded: '[^']*'/rewarded: 'r1'/" android/app/src/main/assets/public/ads-config.js
           (cd android && ./gradlew -q assembleRelease) && cp $OUT with-key.apk
-      - name: Play the app
+      - name: Wait for the phone
         run: |
-          mkdir -p shots; APP=com.pizzatechies.blockaroni; trap 'adb logcat -d > shots/log.txt' EXIT
+          mkdir -p shots
           # tap <text>: finds a button on the screen by what it says. see <text>: only checks that it is there.
           cat > tap.py <<'PY'
           import re, subprocess as sp, sys, time
@@ -73,14 +74,18 @@ jobs:
               time.sleep(2)
           sys.exit('Not on the screen: ' + sys.argv[1])
           PY
+          adb wait-for-device
+          timeout 400 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb shell settings put global hide_error_dialogs 1
+      - name: Play the app
+        if: env.REAL_IDS != 'true'
+        run: |
+          adb logcat -c; APP=com.pizzatechies.blockaroni; trap 'adb logcat -d > shots/log.txt' EXIT
           tap() { python3 tap.py "$1"; }
           see() { python3 tap.py "$1" only-look; }
           shot() { adb exec-out screencap -p > shots/$1.png; }
           open() { adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity; sleep ${1:-8}; adb shell pidof $APP; }
           front() { adb shell dumpsys activity activities | grep -m1 -i resumedActivity | grep $APP; }
-          adb wait-for-device
-          timeout 400 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-          adb shell settings put global hide_error_dialogs 1; adb logcat -c
           adb install -r plain.apk
           adb shell am start -n $APP/.MainActivity; for i in $(seq -w 16); do shot 0-opening-$i; done
           sleep 20; shot 1-home
@@ -109,12 +114,14 @@ jobs:
           adb logcat -d > shots/log.txt
           # Only our own app counts: uiautomator, which finds the buttons, sometimes crashes itself.
           ! grep -E "Process: $APP|ANR in $APP|Fatal signal.*pizzatechies" shots/log.txt
-      # Asks for an ad with the real IDs, but never watches it. Only when the commit message asks for it.
+      # Asks for an ad with the real IDs, but never watches it. A commit message with [try real ad IDs] runs this instead of the test above.
       - name: Try the real ad IDs
-        if: contains(github.event.head_commit.message, '[try real ad IDs]')
+        if: env.REAL_IDS == 'true'
         run: |
           APP=com.pizzatechies.blockaroni; trap 'adb exec-out screencap -p > shots/10-real-ids.png; adb logcat -d > shots/log-real-ids.txt' EXIT
-          adb install -r real.apk; adb logcat -c; adb shell am force-stop $APP
+          # Google Play services restart themselves soon after the first boot, and Android closes the apps using them.
+          for i in $(seq 9); do A=$(adb shell pidof com.google.android.gms.persistent || true); sleep 20; [ -n "$A" ] && [ "$A" = "$(adb shell pidof com.google.android.gms.persistent)" ] && break; done
+          adb install -r real.apk
           # The answer about ads is read at the start, so the second start is the one that counts.
           adb shell am start -W -n $APP/.MainActivity; sleep 8; adb shell am force-stop $APP; adb logcat -c
           adb shell am start -W -n $APP/.MainActivity; sleep 60; adb shell pidof $APP
