@@ -14,7 +14,7 @@ window.AD_CONFIG = {
     interstitial: '',
     rewarded: 'dhlylizazcp1z7ds',
   },
-  privacyUrl: '',      // your privacy policy, linked from the ad choices box (Google Play requires one)
+  privacyUrl: 'https://pizzatechnologies.dpdns.org/apps/app/blockaroni/privacy/', // your privacy policy, linked from the ad choices box (Google Play requires one)
   childDirected: false, // true if the game is aimed at children: turns personalised ads off for everyone
   everyGames: 2,       // full-screen ad after every Nth finished game...
   minGapSeconds: 120,  // ...but never closer together than this
